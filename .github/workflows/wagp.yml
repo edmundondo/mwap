@@ -1,0 +1,49 @@
+# WAGP automation for this tracker (free: GitHub Actions on a public repo).
+# On every push to a wagp/* branch: rebuild check (tools/selfcheck.py must pass),
+# then open a pull request into main if one isn't open yet.
+# On every pull request into main: run the same check.
+name: WAGP check and PR
+
+on:
+  push:
+    branches: ["wagp/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install openpyxl and LibreOffice Calc (for the Excel recalculation check)
+        run: |
+          pip install openpyxl
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-calc
+      - name: Self-check (JS syntax, versions, three files agree, Excel formulas, privacy, read-aloud)
+        run: python3 tools/selfcheck.py
+
+  open-pr:
+    needs: check
+    if: github.event_name != 'pull_request' && startsWith(github.ref_name, 'wagp/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open a pull request into main if none is open
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          open=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq 'length')
+          if [ "$open" != "0" ]; then echo "PR already open for $BRANCH"; exit 0; fi
+          python3 .github/wagp_pr_body.py > /tmp/body.md
+          title=$(python3 -c "import json;t=json.load(open('tools/tracker_data.json'))['tracker'];print(f\"{t['title']} v{t['version']}: synced {t['synced']}\")")
+          gh pr create --base main --head "$BRANCH" --title "$title" --body-file /tmp/body.md
