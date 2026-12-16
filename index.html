@@ -1,0 +1,539 @@
+<!-- TRACKER VERSION: 1.0 -->
+<!--
+  MWAP PROJECT TRACKER (WAGP: WhatsApp Group to Project)
+  Single self-contained HTML file. Edit in this order:
+    1. <style> THEME block (colours, fonts)
+    2. <script> CONTENT block (titles, labels)
+    3. <script> PROJECTS array (the data)
+  Everything under "ENGINE" renders those and needs no edits.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="tracker-version" content="1.0">
+<title>MWAP Project Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* ===== THEME (edit freely) ===== */
+:root{
+  --bg:#0c0b09; --panel:#16140f; --panel-2:#1d1a13; --border:#3a3222; --line:#2a251a;
+  --text:#f3ecdb; --muted:#a89c80; --gold:#d4af37; --gold-2:#f1d27a; --on-gold:#0c0b09;
+  --done:#5cbf7a; --progress:#e2b340; --notstarted:#8a8577; --caution:#e0644f;
+  --high:#e0644f; --medium:#e2b340; --low:#6f9fd8;
+  --radius:14px; --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --serif:Georgia,"Times New Roman",serif;
+  --accent:var(--gold); --accent-on:var(--on-gold);
+}
+/* ===== BASE ===== */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font)}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 18px 90px}
+a{color:var(--gold-2)}
+header .eyebrow{color:var(--gold);letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:700}
+h1{font-family:var(--serif);font-size:34px;margin:6px 0 4px;color:var(--gold-2);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.version-badge,.version-tag{font:700 12px var(--font);border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:2px 9px}
+.subtitle{color:var(--muted)}
+.print-meta{display:none;color:var(--muted);font-size:12px}
+.caution-banner{margin:16px 0;padding:12px 14px;border:1px solid var(--caution);border-left:5px solid var(--caution);border-radius:10px;background:rgba(224,100,79,.08)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.stat .n{font-size:28px;font-weight:800;color:var(--gold-2)}
+.stat .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.top-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.donut-block{display:flex;align-items:center;gap:12px}
+.legend span{display:inline-flex;align-items:center;gap:5px;margin-right:10px;font-size:13px;color:var(--muted)}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.search-wrap{flex:1;min-width:220px}
+#search{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit}
+.top-row button,.filters button{font:600 13px var(--font);padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);cursor:pointer}
+.top-row button:hover,.filters button:hover{border-color:var(--gold)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.filters button.on{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.grid{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card.caution{border-color:var(--caution)}
+.card-head{padding:14px 16px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+.card-head h2{margin:0;font-size:19px;font-family:var(--serif);color:var(--gold-2)}
+.card-head .purpose{grid-column:1/-1;color:var(--muted);font-size:14px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:999px;border:1px solid}
+.tag.high{color:var(--high);border-color:var(--high)} .tag.medium{color:var(--medium);border-color:var(--medium)} .tag.low{color:var(--low);border-color:var(--low)}
+.tag.caution{color:var(--caution);border-color:var(--caution)}
+.bar{grid-column:1/-1;height:6px;background:var(--line);border-radius:6px;overflow:hidden;display:flex}
+.bar b{display:block;height:100%}
+.card-body{display:none;padding:0 16px 16px;border-top:1px solid var(--line)}
+.card.open .card-body{display:block}
+.links{margin:10px 0;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+td.notes{color:var(--muted);font-size:13px}
+.pill{font:700 11px var(--font);text-transform:uppercase;border-radius:999px;padding:4px 9px;border:1px solid;cursor:pointer;background:transparent;white-space:nowrap}
+.pill.done{color:var(--done);border-color:var(--done)} .pill.progress{color:var(--progress);border-color:var(--progress)} .pill.notstarted{color:var(--notstarted);border-color:var(--notstarted)}
+.rnotes{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--panel-2);border:1px dashed var(--border);font-size:13px}
+footer{margin-top:28px;color:var(--muted);font-size:13px;text-align:center}
+.status-badge{margin:14px auto 0;display:flex;width:max-content;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--panel);font-size:12px;color:var(--muted)}
+.status-badge-icon{width:8px;height:8px;border-radius:50%;background:var(--done);box-shadow:0 0 8px var(--done)}
+.status-badge-brand{color:var(--gold-2);font-weight:700}
+@media (max-width:640px){h1{font-size:26px} .card-head{grid-template-columns:1fr} table,thead,tbody,tr,td{display:block} thead{display:none} td{border:0;padding:3px 0} tr{border-bottom:1px solid var(--line);padding:8px 0}}
+@media print{
+  body{background:#fff;color:#111} .top-row,.filters,.status-badge,#ra-bar{display:none!important}
+  .print-meta{display:block} .card{break-inside:avoid;border-color:#bbb;background:#fff} .card-body{display:block!important}
+  h1,.card-head h2{color:#6b5410} .stat{background:#fff;border-color:#bbb} .stat .n{color:#6b5410} td.notes,.subtitle,.purpose{color:#444!important}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+  <header>
+    <div class="eyebrow" id="site-eyebrow"></div>
+    <h1><span id="site-title"></span> <span class="version-badge">v1.0</span></h1>
+    <div class="subtitle" id="site-subtitle"></div>
+    <div class="print-meta" id="print-meta"></div>
+  </header>
+  <div id="caution-wrap"></div>
+  </section>
+  <section class="overview">
+    <div class="stats" id="stats"></div>
+    <div class="top-row">
+      <div class="donut-block" id="donut-block"></div>
+      <div class="search-wrap"><input type="text" id="search" placeholder="Search groups, tasks or owners…" oninput="onSearch(this.value)"></div>
+      <button onclick="exportPDF()">📄 Export PDF</button>
+      <button onclick="exportCSV()">📊 Export CSV</button>
+      <button onclick="exportEPUB()">📚 Export EPUB</button>
+    </div>
+    <div class="filters" id="filters"></div>
+  </section>
+  <section class="tasks"><div class="grid" id="grid"></div></section>
+  <footer id="site-footer"></footer>
+  <div class="status-badge" id="status-badge" aria-hidden="true">
+    <div class="status-badge-icon"></div>
+    <div><span id="status-badge-label"></span> <span class="status-badge-brand" id="status-badge-brand"></span></div>
+  </div>
+</main>
+
+<script>
+/* ===== CONTENT (edit freely) ===== */
+const CONTENT = {
+  title: "MWAP Project Tracker",
+  eyebrow: "WAGP · WhatsApp Group → Project",
+  subtitle: "4 WhatsApp groups tracked as projects · last synced from chat exports 12/16/26",
+  footerText: "Tap a card to open it. Tap a status pill to cycle it (done → in progress → not started); changes stay in this browser only.",
+  exportPrefix: "MWAP_Tracker",
+  cautionBannerText: "Caution on TGDD: the buyer's lawyers found discrepancies and expired licences on the seller's side, and Fidelity Gold Refinery has not yet confirmed its role. Verify both directly before any funds move.",
+  footerBadge: { enabled: true, label: "Live monitoring by", brand: "MWAP · WAGP" }
+};
+
+/* ===== PROJECTS (the data) =====
+   name, aliases[], purpose, priority (high|medium|low), caution (bool),
+   whatsappLink, tasks: [task, owner, status(done|progress|notstarted), notes],
+   notes: [reviewer, date, note] */
+const PROJECTS = [
+ {
+  "name": "🇿🇼ZiZa Logistics 🇿🇲",
+  "aliases": [
+   "ZiZa",
+   "Zambia Zimbabwe grain haulage",
+   "grain trucking",
+   "Mwembeshi",
+   "Willowvale"
+  ],
+  "purpose": "Haulage contract for 100,000 MT of grain from Lusaka (Mwembeshi) to Harare (Willowvale) via Chirundu, to run until August 2027 at $75/MT, 70% upfront and 30% on delivery, using Zambia- or Zimbabwe-registered 40-cubic interlink side tippers. Specs are posted; no trucks are committed yet.",
+  "priority": "high",
+  "caution": false,
+  "whatsappLink": "https://chat.whatsapp.com/HhqyAI9d5tAC8bEOtNX99I",
+  "tasks": [
+   [
+    "Create the group and set its description",
+    "Ed",
+    "done",
+    "Group created and described 12/9."
+   ],
+   [
+    "Post the load specification (tonnage, route, terms, truck type)",
+    "Stagga Invictus (Execution Williams)",
+    "done",
+    "Posted 12/10: 100,000 MT by Aug '27, Mwembeshi to Willowvale via Chirundu, 70/30 terms."
+   ],
+   [
+    "Quote the haulage rate per MT delivered",
+    "Stagga Invictus (Execution Williams)",
+    "done",
+    "Brian Moyo asked for the rate 12/10; $75/MT quoted the same morning."
+   ],
+   [
+    "Confirm the possible back-loads to Ndola",
+    "Stagga Invictus (Execution Williams)",
+    "progress",
+    "Raised 12/10 as a possibility, not yet confirmed."
+   ],
+   [
+    "Line up 40-cubic interlink side tippers (ZM/ZW registered)",
+    "Ed, Brian Moyo",
+    "progress",
+    "Ed canvassed Masvingo Economic Front 12/2; Brian enquired 12/10. No fleet committed yet."
+   ],
+   [
+    "Agree the haulage contract and how the 70% upfront is paid",
+    "Ed, Stagga Invictus",
+    "notstarted",
+    "Nothing in the chat yet on who pays, contract paperwork, or the payment mechanism."
+   ]
+  ],
+  "notes": []
+ },
+ {
+  "name": "📈IT💻📉",
+  "aliases": [
+   "IT",
+   "ISP QoS",
+   "zwispqosd",
+   "tech team"
+  ],
+  "purpose": "Small tech/IT team group Ed set up in August 2026. He shared the Zimbabwe ISP quality-of-service dashboard (zwispqosd) on 9/17 and asked for updates on 9/30; the only reply since is an apology for a missed call on 10/21.",
+  "priority": "low",
+  "caution": false,
+  "whatsappLink": "https://chat.whatsapp.com/EYpzhebuBNUGQG0nBj3vMs",
+  "tasks": [
+   [
+    "Share the ZW ISP QoS dashboard with the team",
+    "Ed",
+    "done",
+    "Link to edmundondo.github.io/zwispqosd posted 9/17."
+   ],
+   [
+    "Collect team updates and feedback",
+    "Team",
+    "notstarted",
+    "Ed asked for updates 9/30; no update posted since."
+   ],
+   [
+    "Reschedule the missed call with Clarice",
+    "Ed, Clarice",
+    "notstarted",
+    "Clarice missed the 10/21 call (stuck in traffic); no new time set."
+   ]
+  ],
+  "notes": []
+ },
+ {
+  "name": "Masvingo Economic Front",
+  "aliases": [
+   "MEF",
+   "Masvingo",
+   "Masvingo Province"
+  ],
+  "purpose": "Long-running Masvingo community group (created 2018) relaunched on 11/22/26 with a call to action to turn it into a platform for investment, partnerships and practical projects for Masvingo Province. A working framework is promised; Ed has also used it to look for trucks for the ZiZa grain job.",
+  "priority": "medium",
+  "caution": false,
+  "whatsappLink": "https://chat.whatsapp.com/HgREvpSuJ6GB9gZPtpIG6U",
+  "tasks": [
+   [
+    "Post the call to action for Masvingo's economic development",
+    "JARDY",
+    "done",
+    "Posted 11/22; followed by a voice note 11/23."
+   ],
+   [
+    "Draft a working framework and widen membership",
+    "JARDY",
+    "progress",
+    "Committed to it 11/24; no draft shared yet."
+   ],
+   [
+    "Engage Masvingo City Council's economic/business development department",
+    "Byron Fundira",
+    "notstarted",
+    "Byron flagged the department as energetic on 11/24; no contact made yet."
+   ],
+   [
+    "Find a trustworthy person on the ground to drive projects",
+    "Group",
+    "notstarted",
+    "Raised by YES RASTA 11/25."
+   ],
+   [
+    "Find side-tipper trucks for the LSK to Harare grain job",
+    "Ed",
+    "progress",
+    "Ed posted the job 12/2; JARDY called it a great contract, but no trucks offered yet. Linked to ZiZa Logistics."
+   ],
+   [
+    "Review JARDY's 11/23 voice note",
+    "Ed",
+    "notstarted",
+    "Audio note in the export, not yet transcribed."
+   ]
+  ],
+  "notes": []
+ },
+ {
+  "name": "TGDD",
+  "aliases": [
+   "Transcontinental Gems",
+   "TG due diligence",
+   "Fidelity Gold Refinery",
+   "FGR",
+   "Aurelius",
+   "gold"
+  ],
+  "purpose": "Due diligence on buying, and possibly pre-financing, gold from Transcontinental Gems (TG), a licensed domestic buyer exporting through Fidelity Gold Refinery (FGR), with Lloyd's underwriters on the buyer's side. Ed has supplied a full compliance structure and draft SPA clause; FGR's sign-off and the seller's current licences are still outstanding.",
+  "priority": "high",
+  "caution": true,
+  "whatsappLink": "https://chat.whatsapp.com/FdYAFBsoXM50gG7yH1HQX7",
+  "tasks": [
+   [
+    "Circulate the gold due-diligence checklist",
+    "Ed",
+    "done",
+    "Posted 11/5: banking flow, assaying, custody/insurance, legal and permits."
+   ],
+   [
+    "Acknowledge the underwriters' questions and give a timeline",
+    "George (Aurelius / TG)",
+    "done",
+    "Chased 11/12 and 11/13; Peccy said George would respond; George thanked Ed 11/16."
+   ],
+   [
+    "Provide the legal and underwriting response pack",
+    "Ed",
+    "done",
+    "Shared 11/15: assay method, liability, payment flows, FGR's role, risk matrix, tripartite SPA clause and FGR acknowledgement letter."
+   ],
+   [
+    "Send the formal response to the Lloyd's underwriters and Markus",
+    "George (Aurelius / TG)",
+    "progress",
+    "No confirmation in the chat that it went out."
+   ],
+   [
+    "Get Fidelity Gold Refinery to confirm its role and settlement account",
+    "Peccy Zenda",
+    "progress",
+    "Peccy was on the line with Fidelity 11/24; Ed asked for news 12/3, no answer yet."
+   ],
+   [
+    "Exchange email contacts, including Arjun's",
+    "Ed, Markus Schneider",
+    "progress",
+    "George asked 11/26; Ed sent his 11/27 and pointed to Markus for Arjun's; Markus joined 12/3."
+   ],
+   [
+    "Send current 2026 and 2027 licences",
+    "George (Aurelius / TG)",
+    "notstarted",
+    "Requested 12/9 after the lawyers found discrepancies and expired licences. No reply yet."
+   ],
+   [
+    "Verify correspondent bank (Ecobank Dubai) and local cash-release terms",
+    "TG",
+    "notstarted",
+    "Item on the 11/5 checklist; nothing confirmed in the chat."
+   ]
+  ],
+  "notes": [
+   [
+    "Claude (WAGP build)",
+    "12/16/26",
+    "Caution: the buyer's lawyers found discrepancies and expired licences on the seller's side (12/9), and Fidelity's confirmation is still outstanding. Verify the licences and FGR's role directly before any funds move."
+   ]
+  ]
+ }
+];
+
+/* ===== ENGINE — DO NOT EDIT ===== */
+const VERSION = "1.0";
+const LABEL = {done:"Done", progress:"In progress", notstarted:"Not started"};
+const ORDER = ["done","progress","notstarted"];
+const STORE = "mwap_status_v1";
+let overrides = {}; try { overrides = JSON.parse(localStorage.getItem(STORE)) || {}; } catch(e) {}
+let query = "", filter = "all";
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const statusOf = (pi, ti) => overrides[pi+":"+ti] || PROJECTS[pi].tasks[ti][2];
+function counts(){ const c={done:0,progress:0,notstarted:0}; PROJECTS.forEach((p,pi)=>p.tasks.forEach((t,ti)=>c[statusOf(pi,ti)]++)); return c; }
+
+function renderHeader(){
+  document.getElementById("site-title").textContent = CONTENT.title;
+  document.getElementById("site-eyebrow").textContent = CONTENT.eyebrow;
+  document.getElementById("site-subtitle").textContent = CONTENT.subtitle;
+  document.getElementById("site-footer").innerHTML = esc(CONTENT.footerText) + ' <span class="version-tag">v1.0</span>';
+  if (PROJECTS.some(p=>p.caution) && CONTENT.cautionBannerText)
+    document.getElementById("caution-wrap").innerHTML = '<div class="caution-banner">⚠️ ' + esc(CONTENT.cautionBannerText) + '</div>';
+  const b = CONTENT.footerBadge;
+  if (!b.enabled) document.getElementById("status-badge").remove();
+  else { document.getElementById("status-badge-label").textContent=b.label; document.getElementById("status-badge-brand").textContent=b.brand; }
+}
+function renderStats(){
+  const c = counts(), total = c.done+c.progress+c.notstarted;
+  const s = [["Groups",PROJECTS.length],["Tasks",total],["Done",c.done],["In progress",c.progress],["Not started",c.notstarted],["Caution",PROJECTS.filter(p=>p.caution).length]];
+  document.getElementById("stats").innerHTML = s.map(([l,n])=>`<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+  const r=22, C=2*Math.PI*r; let off=0;
+  const arcs = ORDER.map(k=>{ const len = total? C*c[k]/total : 0; const a=`<circle r="${r}" cx="30" cy="30" fill="none" stroke="${css('--'+k)}" stroke-width="9" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 30 30)"/>`; off+=len; return a; }).join("");
+  const pct = total ? Math.round(100*c.done/total) : 0;
+  document.getElementById("donut-block").innerHTML = `<svg width="60" height="60" role="img" aria-label="${pct}% done">${arcs}<text x="30" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="${css('--text')}">${pct}%</text></svg><div class="legend">${ORDER.map(k=>`<span><i style="background:var(--${k})"></i>${LABEL[k]}</span>`).join("")}</div>`;
+}
+function renderFilters(){
+  const f = [["all","All"],["high","High priority"],["caution","⚠️ Caution"],["progress","Has tasks in progress"],["notstarted","Has tasks not started"]];
+  document.getElementById("filters").innerHTML = f.map(([k,l])=>`<button class="${filter===k?'on':''}" onclick="setFilter('${k}')">${l}</button>`).join("");
+}
+function matches(p, pi){
+  if (filter==="high" && p.priority!=="high") return false;
+  if (filter==="caution" && !p.caution) return false;
+  if ((filter==="progress"||filter==="notstarted") && !p.tasks.some((t,ti)=>statusOf(pi,ti)===filter)) return false;
+  if (!query) return true;
+  const hay = [p.name,...(p.aliases||[]),p.purpose,...p.tasks.flat()].join(" ").toLowerCase();
+  return hay.includes(query);
+}
+function renderGrid(){
+  const open = new Set([...document.querySelectorAll(".card.open")].map(e=>e.dataset.i));
+  document.getElementById("grid").innerHTML = PROJECTS.map((p,pi)=>{
+    if (!matches(p,pi)) return "";
+    const n = p.tasks.length, c={done:0,progress:0,notstarted:0}; p.tasks.forEach((t,ti)=>c[statusOf(pi,ti)]++);
+    const bar = ORDER.map(k=>`<b style="width:${n?100*c[k]/n:0}%;background:var(--${k})"></b>`).join("");
+    const rows = p.tasks.map((t,ti)=>{ const s=statusOf(pi,ti); return `<tr><td>${esc(t[0])}</td><td>${esc(t[1])}</td><td><button class="pill ${s}" onclick="cycle(${pi},${ti})">${LABEL[s]}</button></td><td class="notes">${esc(t[3])}</td></tr>`; }).join("");
+    const notes = (p.notes||[]).map(x=>`<div class="rnotes"><b>${esc(x[0])}</b> · ${esc(x[1])}<br>${esc(x[2])}</div>`).join("");
+    const link = p.whatsappLink ? `<div class="links">💬 <a href="${esc(p.whatsappLink)}" target="_blank" rel="noopener">Open WhatsApp group</a></div>` : "";
+    return `<article class="card ${p.caution?'caution':''} ${open.has(String(pi))?'open':''}" data-i="${pi}">
+      <div class="card-head" onclick="this.parentNode.classList.toggle('open')">
+        <h2>${esc(p.name)}</h2>
+        <div class="tags"><span class="tag ${p.priority}">${p.priority}</span>${p.caution?'<span class="tag caution">⚠️ caution</span>':''}<span class="tag" style="color:var(--muted);border-color:var(--border)">${c.done}/${n} done</span></div>
+        <div class="purpose">${esc(p.purpose)}</div>
+        <div class="bar">${bar}</div>
+      </div>
+      <div class="card-body">${link}<table><thead><tr><th>Task</th><th>Owner</th><th>Status</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>${notes}</div>
+    </article>`;
+  }).join("") || '<p style="color:var(--muted)">No groups match.</p>';
+}
+function cycle(pi,ti){ const s=statusOf(pi,ti); const nx=ORDER[(ORDER.indexOf(s)+1)%3]; if (nx===PROJECTS[pi].tasks[ti][2]) delete overrides[pi+":"+ti]; else overrides[pi+":"+ti]=nx; try{localStorage.setItem(STORE,JSON.stringify(overrides));}catch(e){} renderAll(); }
+function onSearch(v){ query=v.trim().toLowerCase(); renderGrid(); }
+function setFilter(k){ filter=k; renderFilters(); renderGrid(); }
+function renderAll(){ renderStats(); renderGrid(); }
+function stamp(){ return new Date().toISOString().slice(0,10); }
+function download(name, blob){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+
+function exportPDF(){
+  document.getElementById("print-meta").textContent = "Printed " + new Date().toLocaleString() + " · v1.0";
+  document.querySelectorAll(".card").forEach(c=>c.classList.add("open"));
+  window.print();
+}
+function exportCSV(){
+  const q = v => '"' + String(v).replace(/"/g,'""') + '"';
+  const lines = [["Group","Priority","Caution","Task","Owner","Status","Notes"].map(q).join(",")];
+  PROJECTS.forEach((p,pi)=>p.tasks.forEach((t,ti)=>lines.push([p.name,p.priority,p.caution?"yes":"no",t[0],t[1],LABEL[statusOf(pi,ti)],t[3]].map(q).join(","))));
+  download(CONTENT.exportPrefix+"_"+stamp()+".csv", new Blob(["﻿"+lines.join("\n")],{type:"text/csv"}));
+}
+async function exportEPUB(){
+  if (!window.JSZip) { alert("EPUB export needs an internet connection to load JSZip."); return; }
+  const zip = new JSZip(), id = "mwap-"+Date.now();
+  zip.file("mimetype","application/epub+zip",{compression:"STORE"});
+  zip.file("META-INF/container.xml",'<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  const x = s => esc(s).replace(/'/g,"&#39;");
+  const page = (t,b) => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${x(t)}</title></head><body>${b}</body></html>`;
+  const chapters = [["title.xhtml", page(CONTENT.title, `<h1>${x(CONTENT.title)}</h1><p>${x(CONTENT.subtitle)}</p><p>Tracker version: 1.0</p><p>Exported ${stamp()}</p>`)]];
+  PROJECTS.forEach((p,pi)=>chapters.push([`g${pi}.xhtml`, page(p.name, `<h1>${x(p.name)}</h1><p><b>Priority:</b> ${p.priority}${p.caution?' · CAUTION':''}</p><p>${x(p.purpose)}</p><ul>${p.tasks.map((t,ti)=>`<li><b>${x(t[0])}</b> (${x(t[1])}): ${LABEL[statusOf(pi,ti)]}. ${x(t[3])}</li>`).join("")}</ul>`)]));
+  chapters.forEach(([f,h])=>zip.file("OEBPS/"+f,h));
+  zip.file("OEBPS/content.opf",`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">${id}</dc:identifier><dc:title>${x(CONTENT.title)}</dc:title><dc:language>en</dc:language><meta property="dcterms:modified">${new Date().toISOString().slice(0,19)}Z</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${chapters.map(([f],i)=>`<item id="c${i}" href="${f}" media-type="application/xhtml+xml"/>`).join("")}</manifest><spine>${chapters.map((_,i)=>`<itemref idref="c${i}"/>`).join("")}</spine></package>`);
+  zip.file("OEBPS/nav.xhtml",`<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body><nav epub:type="toc"><ol>${chapters.map(([f,h],i)=>`<li><a href="${f}">${i?x(PROJECTS[i-1].name):"Title"}</a></li>`).join("")}</ol></nav></body></html>`);
+  download(CONTENT.exportPrefix+"_"+stamp()+".epub", await zip.generateAsync({type:"blob",mimetype:"application/epub+zip"}));
+}
+renderHeader(); renderFilters(); renderAll();
+</script>
+<!-- ===== Read-aloud bar v1.0 ===== -->
+<style>
+  #ra-bar{position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;gap:6px;align-items:center;
+    padding:6px 8px;border-radius:999px;font:500 14px/1 system-ui,-apple-system,sans-serif;
+    background:var(--panel,var(--surface,#1b1d22));color:var(--text,var(--ink,#f2f2f2));
+    border:1px solid var(--border,rgba(127,127,127,.35));box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  #ra-bar button,#ra-bar select{font:inherit;color:inherit;background:transparent;border:1px solid transparent;
+    border-radius:999px;padding:6px 10px;cursor:pointer}
+  #ra-bar button:hover,#ra-bar button:focus-visible,#ra-bar select:focus-visible{border-color:var(--accent,#7bdc4b);outline:none}
+  #ra-play{background:var(--accent,#7bdc4b)!important;color:var(--accent-on,#0b0c0e)!important;font-weight:700}
+  #ra-bar .ra-more{display:none;gap:4px}
+  #ra-bar.open .ra-more{display:flex}
+  #ra-bar select{max-width:150px;background:var(--panel,var(--surface,#1b1d22))}
+  .ra-now{outline:2px solid var(--accent,#7bdc4b);outline-offset:3px;border-radius:4px;
+    background:color-mix(in srgb,var(--accent,#7bdc4b) 12%,transparent)}
+  @media print{#ra-bar{display:none}}
+</style>
+<div id="ra-bar" role="region" aria-label="Read aloud">
+  <button id="ra-play" aria-label="Listen (Alt+L)">🔊 Listen</button>
+  <button id="ra-stop" aria-label="Stop" hidden>■</button>
+  <span class="ra-more">
+    <select id="ra-rate" aria-label="Speed">
+      <option value=".8">0.8×</option><option value="1" selected>1×</option>
+      <option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option>
+    </select>
+    <select id="ra-voice" aria-label="Voice"></select>
+  </span>
+  <button id="ra-gear" aria-label="Speed and voice">⚙</button>
+</div>
+<script>
+(() => {
+  const S = window.speechSynthesis, bar = document.getElementById('ra-bar');
+  if (!S || !window.SpeechSynthesisUtterance) { bar.remove(); return; }
+  const $ = id => document.getElementById(id), play = $('ra-play'), stop = $('ra-stop');
+  const KEY = 'readaloud_v1';
+  let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} };
+  if (prefs.rate) $('ra-rate').value = prefs.rate;
+  function loadVoices() {
+    const vs = S.getVoices().filter(v => /^en/i.test(v.lang));
+    const sel = $('ra-voice'); sel.innerHTML = '';
+    vs.sort((a, b) => (b.localService - a.localService) || a.name.localeCompare(b.name))
+      .forEach(v => sel.add(new Option(`${v.name} (${v.lang})`, v.name, false, v.name === prefs.voice)));
+  }
+  loadVoices(); S.onvoiceschanged = loadVoices;
+  let queue = [], idx = 0, state = 'idle';
+  const BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,td,th,figcaption,dt,dd,summary';
+  function collect() {
+    const selText = String(window.getSelection() || '').trim();
+    if (selText) return selText.split(/\n\s*\n/).map(t => ({ text: t, el: null }));
+    const root = document.querySelector('main,article,[role=main]') || document.body;
+    return [...root.querySelectorAll(BLOCKS)]
+      .filter(el => !el.closest('#ra-bar,script,style,nav,footer,[aria-hidden=true],.no-read') &&
+                    !el.querySelector(BLOCKS) && el.offsetParent !== null)
+      .map(el => ({ text: el.innerText.replace(/https?:\/\/\S+/g, 'link').trim(), el }))
+      .filter(b => b.text);
+  }
+  function mark(el) {
+    document.querySelectorAll('.ra-now').forEach(n => n.classList.remove('ra-now'));
+    if (el) { el.classList.add('ra-now'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }
+  function speakNext() {
+    if (idx >= queue.length) return reset();
+    const { text, el } = queue[idx], u = new SpeechSynthesisUtterance(text);
+    const v = S.getVoices().find(v => v.name === $('ra-voice').value); if (v) u.voice = v;
+    u.rate = +$('ra-rate').value; mark(el);
+    u.onend = () => { if (state === 'playing') { idx++; speakNext(); } };
+    u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { idx++; speakNext(); } };
+    S.speak(u);
+  }
+  function ui() {
+    play.textContent = state === 'playing' ? '⏸ Pause' : state === 'paused' ? '▶ Resume' : '🔊 Listen';
+    stop.hidden = state === 'idle';
+  }
+  function reset() { S.cancel(); state = 'idle'; idx = 0; mark(null); ui(); }
+  function toggle() {
+    if (state === 'playing') { S.pause(); state = 'paused'; }
+    else if (state === 'paused') { S.resume(); state = 'playing'; }
+    else { S.cancel(); queue = collect(); idx = 0; state = 'playing'; speakNext(); }
+    ui();
+  }
+  play.onclick = toggle; stop.onclick = reset;
+  $('ra-gear').onclick = () => bar.classList.toggle('open');
+  $('ra-rate').onchange = e => { prefs.rate = e.target.value; save(); };
+  $('ra-voice').onchange = e => { prefs.voice = e.target.value; save(); };
+  addEventListener('keydown', e => {
+    if (e.altKey && e.code === 'KeyL') { e.preventDefault(); toggle(); }
+    else if (e.key === 'Escape' && state !== 'idle') reset();
+  });
+  addEventListener('beforeunload', () => S.cancel());
+})();
+</script>
+<!-- ===== /Read-aloud bar ===== -->
+
+</body>
+</html>
