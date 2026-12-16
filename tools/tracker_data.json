@@ -1,0 +1,514 @@
+{
+  "tracker": {
+    "title": "MWAP Project Tracker",
+    "version": "1.1",
+    "synced": "12/16/26",
+    "file_stem": "MWAP_Project_Tracker",
+    "briefing_stem": "MWAP_Briefing",
+    "description": [
+      "Tracks four of Ed's WhatsApp groups as projects: a Zambia to Zimbabwe grain haulage job (ZiZa Logistics),",
+      "a small IT team (IT), a Masvingo development network (Masvingo Economic Front) and a gold-trade due diligence room (TGDD)."
+    ],
+    "source_note": "WhatsApp exports taken 12/16/26: ZiZa Logistics (last message 12/10), IT (last message 10/21), Masvingo Economic Front (last message 12/2), TGDD (last message 12/9)",
+    "repo": "edmundondo/mwap",
+    "allowed_emails": []
+  },
+  "projects": [
+    {
+      "name": "🇿🇼ZiZa Logistics 🇿🇲",
+      "aliases": [
+        "ZiZa",
+        "Zambia",
+        "Zimbabwe",
+        "grain haulage",
+        "Mwembeshi",
+        "Willowvale",
+        "Chirundu",
+        "side tipper"
+      ],
+      "purpose": "Haulage contract for 100,000 MT of grain from Lusaka (Mwembeshi) to Harare (Willowvale) via Chirundu, running to August 2027 at $75/MT, paid 70% upfront and 30% on delivery, using Zambia- or Zimbabwe-registered 40-cubic interlink side tippers. Roughly $7.5M of haulage if the full tonnage moves.",
+      "status": "Active. Specs and the $75/MT rate were posted 12/10; no trucks are committed and no contract terms are written down yet.",
+      "lastActivity": "12/10/26",
+      "priority": "high",
+      "caution": false,
+      "cautionText": "",
+      "whatsappLink": "https://chat.whatsapp.com/HhqyAI9d5tAC8bEOtNX99I?mode=gi_t",
+      "notes": [
+        {
+          "author": "Claude · HQ review",
+          "date": "12/16/26",
+          "text": "No flag: 70% upfront favours the trucks, not the load owner, so it isn't a warning sign by itself. Before trucks roll, confirm in writing who owns the grain, who pays the 70%, and from which account."
+        }
+      ],
+      "tasks": [
+        [
+          "Create the group and set its description",
+          "Ed",
+          "done",
+          "Created and described 12/9",
+          {
+            "c": "VC",
+            "p": 99,
+            "why": "System messages in the export, 12/9"
+          }
+        ],
+        [
+          "Post the load specification (tonnage, route, terms, truck type)",
+          "Stagga Invictus (Execution Williams)",
+          "done",
+          "Posted 12/10: 100,000 MT by Aug '27, Mwembeshi to Willowvale via Chirundu, 70/30 terms, ZM/ZW-registered side tippers",
+          {
+            "c": "VC",
+            "p": 98,
+            "why": "Spec message quoted in the chat, 12/10"
+          }
+        ],
+        [
+          "Quote the haulage rate per MT delivered",
+          "Stagga Invictus (Execution Williams)",
+          "done",
+          "Brian Moyo asked for the going rate 12/10; $75/MT quoted the same morning",
+          {
+            "c": "VC",
+            "p": 98,
+            "why": "Question and answer both in the chat, 12/10"
+          }
+        ],
+        [
+          "Confirm the possible back-loads to Ndola",
+          "Stagga Invictus (Execution Williams)",
+          "progress",
+          "Raised 12/10 as a possibility; Stagga says not yet confirmed",
+          {
+            "c": "VC",
+            "p": 95,
+            "why": "Stagga's own words, 12/10"
+          }
+        ],
+        [
+          "Line up 40-cubic interlink side tippers (ZM/ZW registered)",
+          "Ed / Brian Moyo",
+          "progress",
+          "Ed canvassed Masvingo Economic Front 12/2; Brian Moyo enquired 12/10. No fleet committed in either chat",
+          {
+            "c": "HC",
+            "p": 85,
+            "why": "No commitment in either chat; talks could be happening by phone"
+          }
+        ],
+        [
+          "Agree the haulage contract and how the 70% upfront is paid",
+          "Ed / Stagga Invictus",
+          "notstarted",
+          "Nothing in the chat on the contracting party, paperwork or payment route",
+          {
+            "c": "HC",
+            "p": 85,
+            "why": "Absence in the chat; may be under way off the group"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "📈IT💻📉",
+      "aliases": [
+        "IT",
+        "ISP QoS",
+        "zwispqosd",
+        "tech team",
+        "Clarice"
+      ],
+      "purpose": "Small tech team group Ed set up 8/18. He shared the Zimbabwe ISP quality-of-service dashboard (zwispqosd) on 9/17 and asked for updates on 9/30; the only reply since is Clarice's apology for a missed call on 10/21.",
+      "status": "Quiet. Last message 10/21 (about 8 weeks); no team update since Ed asked on 9/30.",
+      "lastActivity": "10/21/26",
+      "priority": "low",
+      "caution": false,
+      "cautionText": "",
+      "whatsappLink": "https://chat.whatsapp.com/EYpzhebuBNUGQG0nBj3vMs?mode=gi_t",
+      "notes": [],
+      "tasks": [
+        [
+          "Share the ZW ISP QoS dashboard with the team",
+          "Ed",
+          "done",
+          "Link to edmundondo.github.io/zwispqosd posted 9/17",
+          {
+            "c": "VC",
+            "p": 99,
+            "why": "Link in the chat, 9/17"
+          }
+        ],
+        [
+          "Collect team updates and feedback",
+          "Team",
+          "notstarted",
+          "Ed asked 'Any updates?' on 9/30; nothing posted since",
+          {
+            "c": "HC",
+            "p": 85,
+            "why": "Nothing in the chat; updates may have come by call"
+          }
+        ],
+        [
+          "Reschedule the missed call with Clarice",
+          "Ed / Clarice",
+          "notstarted",
+          "Clarice missed the 10/21 call (stuck in traffic); no new time set",
+          {
+            "c": "HC",
+            "p": 80,
+            "why": "No new time in the chat; may have been rebooked privately"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Masvingo Economic Front",
+      "aliases": [
+        "MEF",
+        "Masvingo",
+        "Masvingo Province",
+        "JARDY",
+        "City Council"
+      ],
+      "purpose": "Masvingo community group (created 2018) relaunched on 11/22/26 with a call to action to turn its members' skills and diaspora links into investment, partnerships and practical projects for Masvingo Province. Ed has also used it to look for trucks for the ZiZa grain job.",
+      "status": "Active. Relaunched 11/22; a working framework was promised 11/24; last message 12/2.",
+      "lastActivity": "12/2/26",
+      "priority": "medium",
+      "caution": false,
+      "cautionText": "",
+      "whatsappLink": "https://chat.whatsapp.com/HgREvpSuJ6GB9gZPtpIG6U?mode=gi_t",
+      "notes": [
+        {
+          "author": "Claude · HQ review",
+          "date": "12/16/26",
+          "text": "Lots of goodwill, no owner yet. The fastest way to turn it into a project is to have JARDY post the framework with one named lead and one first project, for example the City Council contact Byron raised."
+        }
+      ],
+      "tasks": [
+        [
+          "Post the call to action for Masvingo's economic development",
+          "JARDY",
+          "done",
+          "Posted 11/22; followed by a voice note 11/23",
+          {
+            "c": "VC",
+            "p": 99,
+            "why": "Message in the chat, 11/22"
+          }
+        ],
+        [
+          "Draft a working framework and widen membership",
+          "JARDY",
+          "progress",
+          "Committed to it 11/24; no draft shared since",
+          {
+            "c": "VC",
+            "p": 95,
+            "why": "JARDY's 11/24 message; no draft after it"
+          }
+        ],
+        [
+          "Engage Masvingo City Council's economic/business development department",
+          "Byron Fundira",
+          "notstarted",
+          "Byron flagged the department as energetic on 11/24; no contact reported",
+          {
+            "c": "HC",
+            "p": 80,
+            "why": "Absence in the chat"
+          }
+        ],
+        [
+          "Find a trustworthy person on the ground to drive projects",
+          "Group",
+          "notstarted",
+          "Raised by YES RASTA 11/25; nobody named",
+          {
+            "c": "HC",
+            "p": 85,
+            "why": "Raised 11/25; no name follows"
+          }
+        ],
+        [
+          "Find side-tipper trucks for the LSK to Harare grain job",
+          "Ed",
+          "progress",
+          "Posted 12/2; JARDY called it a great contract, but no trucks offered. Linked to ZiZa Logistics",
+          {
+            "c": "VC",
+            "p": 95,
+            "why": "Ed's 12/2 post and the replies"
+          }
+        ],
+        [
+          "Review JARDY's 11/23 voice note",
+          "Ed",
+          "notstarted",
+          "Audio note in the export, not transcribed; kept out of the public repo",
+          {
+            "c": "MC",
+            "p": 70,
+            "why": "Ed may already have listened to it in WhatsApp"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "TGDD",
+      "aliases": [
+        "Transcontinental Gems",
+        "TG",
+        "due diligence",
+        "Fidelity Gold Refinery",
+        "FGR",
+        "Aurelius",
+        "Lloyd's",
+        "gold"
+      ],
+      "purpose": "Due diligence on buying, and possibly pre-financing, gold from Transcontinental Gems (TG), a licensed domestic buyer that exports through Fidelity Gold Refinery (FGR), with Lloyd's underwriters on the buyer's side. Ed supplied the full compliance structure and a draft tripartite SPA clause; FGR's sign-off and the seller's current licences are outstanding.",
+      "status": "Waiting on the seller. Current licences requested 12/9 with no reply; Fidelity's confirmation still outstanding.",
+      "lastActivity": "12/9/26",
+      "priority": "high",
+      "caution": true,
+      "cautionText": "The buyer's lawyers found discrepancies and expired licences on the seller's side (12/9), Fidelity Gold Refinery hasn't confirmed the role the deal gives it, and the underwriters' answers were drafted by Ed rather than the seller. Get the current 2026 and 2027 licences and FGR's written confirmation, directly from FGR, before any funds move.",
+      "whatsappLink": "https://chat.whatsapp.com/FdYAFBsoXM50gG7yH1HQX7?mode=gi_t",
+      "notes": [
+        {
+          "author": "Claude · HQ review",
+          "date": "12/16/26",
+          "text": "Flagged on what the due diligence found, not on the length of the thread, which is normal homework. Verify licence numbers with FGR's Gold Trade Enforcement Unit and get FGR's confirmation of the settlement account in writing from FGR itself, not via the seller."
+        }
+      ],
+      "tasks": [
+        [
+          "Circulate the gold due-diligence checklist",
+          "Ed",
+          "done",
+          "Posted 11/5: banking flow, assaying, custody and insurance, legal and permits",
+          {
+            "c": "VC",
+            "p": 99,
+            "why": "Checklist in the chat, 11/5"
+          }
+        ],
+        [
+          "Acknowledge the underwriters' questions and give a timeline",
+          "George (CEO, Aurelius Group)",
+          "done",
+          "Chased 11/12 and 11/13; Peccy said George would respond; George thanked Ed 11/16",
+          {
+            "c": "HC",
+            "p": 85,
+            "why": "George's 'Thank you' is the only acknowledgement; no timeline was given"
+          }
+        ],
+        [
+          "Provide the legal and underwriting response pack",
+          "Ed",
+          "done",
+          "Shared 11/15: assay method, liability, payment flows, FGR's role, risk matrix, tripartite SPA clause and FGR acknowledgement letter",
+          {
+            "c": "VC",
+            "p": 99,
+            "why": "Full text in the chat, 11/15"
+          }
+        ],
+        [
+          "Send the formal response to the Lloyd's underwriters and Markus",
+          "George (CEO, Aurelius Group)",
+          "progress",
+          "No confirmation in the chat that it went out",
+          {
+            "c": "MC",
+            "p": 65,
+            "why": "Could have been sent by email; nothing in the group confirms it"
+          }
+        ],
+        [
+          "Get Fidelity Gold Refinery to confirm its role and settlement account",
+          "Peccy Zenda",
+          "progress",
+          "Peccy was on the line with Fidelity 11/24; Ed asked for news 12/3; no answer",
+          {
+            "c": "VC",
+            "p": 95,
+            "why": "Messages of 11/24 and 12/3"
+          }
+        ],
+        [
+          "Exchange email contacts, including Arjun's",
+          "Ed / Markus Schneider",
+          "progress",
+          "George asked 11/26; Ed sent his 11/27 and pointed to Markus for Arjun's; Markus joined 12/3",
+          {
+            "c": "HC",
+            "p": 85,
+            "why": "Arjun's address never appears in the chat"
+          }
+        ],
+        [
+          "Send current 2026 and 2027 licences",
+          "George (CEO, Aurelius Group)",
+          "notstarted",
+          "Requested 12/9 after the lawyers found discrepancies and expired licences; no reply",
+          {
+            "c": "VC",
+            "p": 95,
+            "why": "Ed's 12/9 request; nothing after it but system notices"
+          }
+        ],
+        [
+          "Verify correspondent bank (Ecobank Dubai) and local cash-release terms",
+          "TG",
+          "notstarted",
+          "Item on the 11/5 checklist; nothing confirmed in the chat",
+          {
+            "c": "HC",
+            "p": 80,
+            "why": "Absence in the chat; may sit in the lawyers' files"
+          }
+        ]
+      ]
+    }
+  ],
+  "status_updates": [
+    [
+      "🇿🇼ZiZa Logistics 🇿🇲",
+      "12/10/26",
+      "Load spec and $75/MT rate posted by Stagga Invictus in reply to Brian Moyo; Ndola back-loads possible but unconfirmed."
+    ],
+    [
+      "📈IT💻📉",
+      "10/21/26",
+      "Clarice missed the scheduled call; no update since Ed's 9/30 request."
+    ],
+    [
+      "Masvingo Economic Front",
+      "11/24/26",
+      "JARDY to draft a working framework; Byron Fundira points to the City Council's economic development department."
+    ],
+    [
+      "Masvingo Economic Front",
+      "12/2/26",
+      "Ed posts the LSK to Harare grain-haulage job looking for side tippers; no trucks offered yet."
+    ],
+    [
+      "TGDD",
+      "11/15/26",
+      "Ed shares the full legal and underwriting response pack and draft tripartite SPA clause."
+    ],
+    [
+      "TGDD",
+      "12/9/26",
+      "Lawyers find licence discrepancies and expired licences; current 2026 and 2027 licences requested from George."
+    ]
+  ],
+  "contacts": [
+    [
+      "🇿🇼ZiZa Logistics 🇿🇲",
+      "Stagga Invictus (Execution Williams)",
+      "Load owner's side",
+      "Posted the specs and the $75/MT rate"
+    ],
+    [
+      "🇿🇼ZiZa Logistics 🇿🇲",
+      "Brian Moyo",
+      "Haulier",
+      "Asked for the rate 12/10"
+    ],
+    [
+      "📈IT💻📉",
+      "Clarice",
+      "Team member",
+      "Missed the 10/21 call"
+    ],
+    [
+      "Masvingo Economic Front",
+      "JARDY",
+      "Leads the relaunch",
+      "Posted the 11/22 call to action"
+    ],
+    [
+      "Masvingo Economic Front",
+      "Byron Fundira",
+      "Member",
+      "Knows the City Council's economic development department"
+    ],
+    [
+      "TGDD",
+      "George (CEO, Aurelius Group of Companies)",
+      "Seller side",
+      "Transcontinental Gems"
+    ],
+    [
+      "TGDD",
+      "Peccy Zenda",
+      "Seller side",
+      "Liaising with Fidelity Gold Refinery"
+    ],
+    [
+      "TGDD",
+      "Markus Schneider",
+      "Buyer side",
+      "Underwriting questions; joined 12/3"
+    ]
+  ],
+  "hq_check": {
+    "items": [
+      [
+        "pass",
+        "Right tracker",
+        "edmundondo/mwap was empty; built fresh in the same format as edmundondo/serenitydtk (engine, tools and file layout copied from it)."
+      ],
+      [
+        "pass",
+        "Three deliverables agree",
+        "Dashboard, Excel and summary are built from one data file (tools/tracker_data.json); the self-check compares groups, task counts and every task's status across all three."
+      ],
+      [
+        "pass",
+        "Caution flags",
+        "Raised on TGDD (expired or inconsistent seller licences, FGR confirmation outstanding), with a plain-words banner and a reviewer note."
+      ],
+      [
+        "pass",
+        "Invite links checked live",
+        "All four links opened live on 12/16 and show the right group names (🇿🇼ZiZa Logistics 🇿🇲, 📈IT💻📉, Masvingo Economic Front, TGDD)."
+      ],
+      [
+        "pass",
+        "Confidence on every task",
+        "Every task carries a label, a percent and the evidence; nothing rated 95% or higher without a direct chat message behind it."
+      ],
+      [
+        "pass",
+        "Read-aloud",
+        "Listen bar on this page (Alt+L to play or pause, Esc to stop) and an MP3 briefing of the summary."
+      ],
+      [
+        "pass",
+        "Privacy",
+        "No phone numbers, emails or voice notes in the public files; the one attachment (a voice note) was kept out of the repo."
+      ],
+      [
+        "pass",
+        "Self-check script",
+        "tools/selfcheck.py passes: JS syntax, version in every spot, counts across the three files, confidence ranges, privacy scan, Listen bar."
+      ],
+      [
+        "pass",
+        "Credential check",
+        "Remote owner edmundondo; pushed from Ed's Mac with his own git login via GitKraken."
+      ]
+    ],
+    "audit_note": [
+      "Audit note",
+      "Checked: all four exports read end to end; all four invite links opened live; dashboard, Excel and summary built from one data file and compared task by task; Excel recalculated in LibreOffice; page loaded with no console errors; Listen bar present.",
+      "Fixed: v1.0 used a home-made layout; v1.1 rebuilds it on the serenitydtk engine with confidence on every task, a 'now' line and last-activity date per group, the HQ check and the tools/ folder.",
+      "Held back: JARDY's 11/23 voice note (the only attachment) stays out of the public repo, as do phone numbers and emails in the chats.",
+      "Not sure of: whether trucks, the underwriters' response or Fidelity's confirmation moved by phone or email outside the groups.",
+      "Confidence summary: 23 task ratings: 12 Virtually Certain, 9 Highly Confident, 2 Moderately Confident, none lower."
+    ]
+  }
+}

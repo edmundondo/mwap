@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<!-- TRACKER VERSION: 1.1 — tools/sync_html.py sets this, the meta tag and TRACKER.version together from tools/tracker_data.json -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MWAP Project Tracker</title>
+<meta name="tracker-version" content="1.1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+  <header>
+    <div class="eyebrow">WhatsApp Group → Project Tracker</div>
+    <div class="title-row"><h1>MWAP Project Tracker</h1><span class="version-badge" id="version-badge">v1.1</span></div>
+    <p class="subtitle" id="subtitle"></p>
+    <p class="brief" id="brief"></p>
+    <div class="print-meta" id="print-meta"></div>
+  </header>
+  </section>
+
+  <section class="overview">
+  <div class="stats" id="stats"></div>
+
+  <div class="top-row">
+    <div class="donut-block" id="donut-block"></div>
+    <div class="search-wrap">
+      <input type="text" id="search" placeholder="Search groups, tasks, or owners…" oninput="onSearch(this.value)">
+    </div>
+    <button class="pdf-btn" onclick="exportPDF()">📄 Export PDF Report</button>
+    <button class="csv-btn" onclick="exportCSV()">📊 Export Excel (CSV)</button>
+    <button class="epub-btn" onclick="exportEPUB()">📚 Export EPUB</button>
+  </div>
+
+  <div class="filters" id="filters"></div>
+  <div class="conf-legend no-read" id="conf-legend"></div>
+
+  </section>
+
+  <section class="tasks">
+  <div class="grid" id="grid"></div>
+  </section>
+
+  <details class="hq-check no-read" id="hq-check"></details>
+
+  <footer>Click a group row to expand · click any status pill to cycle done → in progress → not started · search and filter above <span class="version-tag" id="version-tag">v1.1</span></footer>
+</main>
+
+<style>
+  :root {
+    --bg: #0B141A;
+    --panel: #111B21;
+    --panel-hover: #182229;
+    --line: #263640;
+    --text: #E9EDEF;
+    --text-dim: #8696A0;
+    --gold: #25D366;
+    --gold-soft: rgba(37,211,102,0.14);
+    --green: #25D366;
+    --yellow: #FFC000;
+    --red: #E5484D;
+    --high: #128C7E;
+    --clickable-hint: #8FD9A8;      /* light green border marking a clickable header with a drill-down panel underneath */
+    --clickable-hint-width: 2px;    /* border thickness in the resting (collapsed) state */
+    --clickable-active-width: 4px;  /* border thickness once the drill-down is open — pairs with the bold var(--green) color below */
+    --on-gold: #0B141A;             /* text on the green accent (Listen button) */
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    font-size: 18px;
+    padding: 32px 20px 60px;
+    min-height: 100vh;
+  }
+
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  header { margin-bottom: 28px; }
+  .title-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .version-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-dim);
+    background: var(--panel-hover);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px 10px;
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+  .version-tag { color: var(--gold); font-weight: 700; }
+  .eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-family: 'Arial Narrow', Arial, sans-serif;
+    font-weight: 700;
+    font-size: 42px;
+    letter-spacing: 0.01em;
+    margin: 0 0 4px;
+    text-transform: uppercase;
+  }
+  .subtitle { color: var(--text-dim); font-size: 14px; margin: 0; }
+  .brief { color: var(--text); font-size: 15px; line-height: 1.5; margin: 10px 0 0; max-width: 820px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 3px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 26px 0 34px;
+  }
+  .stat { background: var(--panel); padding: 16px 18px; }
+  .stat .num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .stat .lbl {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 6px;
+  }
+  .stat.done .num { color: var(--green); }
+  .stat.progress .num { color: var(--yellow); }
+  .stat.notstarted .num { color: var(--red); }
+
+  .top-row {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    margin: 26px 0 22px;
+    flex-wrap: wrap;
+  }
+  .donut-block { display: flex; align-items: center; gap: 14px; }
+  .donut-legend { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text-dim); }
+  .donut-legend span.sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+  .search-wrap { flex: 1; min-width: 220px; position: relative; }
+  .search-wrap input {
+    width: 100%;
+    background: var(--panel);
+    border: 3px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    font-size: 13.5px;
+    padding: 10px 14px 10px 34px;
+  }
+  .search-wrap input:focus { outline: none; border-color: var(--gold); }
+  .search-wrap::before {
+    content: "⌕";
+    position: absolute;
+    left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 15px;
+  }
+
+  .filters { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+  .filter-btn {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--panel);
+    color: var(--text-dim);
+    border: 3px solid var(--line);
+    border-radius: 999px;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .filter-btn:hover { border-color: var(--gold); color: var(--text); }
+  .filter-btn.active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+
+  .grid { display: flex; flex-direction: column; gap: 14px; }
+
+  .card {
+    background: var(--panel);
+    border: 3px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    transition: border-color .15s ease;
+  }
+  .card.hidden { display: none; }
+
+  .core-stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
+  .core-stripe.high { background: var(--high); }
+  .core-stripe.medium { background: var(--yellow); }
+  .core-stripe.low { background: var(--green); }
+  .core-stripe.caution { background: var(--red); }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 18px 26px;
+    cursor: pointer;
+    gap: 16px;
+    border: var(--clickable-hint-width) solid var(--clickable-hint);
+    border-radius: var(--radius-md, 8px) var(--radius-md, 8px) 0 0;
+    transition: border-color .15s ease, border-width .15s ease;
+  }
+  .card-head:hover { background: var(--panel-hover); }
+  .card.open .card-head {
+    border-width: var(--clickable-active-width);
+    border-color: var(--green);
+  }
+
+  .card-title-block { flex: 1; min-width: 0; }
+  .card-title {
+    font-family: 'Arial Narrow', Arial, sans-serif;
+    font-weight: 600;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .card-title { margin: 0; }
+  .card-purpose { color: var(--text-dim); font-size: 13px; margin: 3px 0 0; line-height: 1.45; }
+  .card-status { font-size: 13px; margin: 6px 0 0; color: var(--text); line-height: 1.45; }
+  .card-status b { color: var(--gold); font-weight: 700; }
+  .caution-banner p { margin: 0; }
+  .caution-flag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    background: rgba(229,72,77,0.15);
+    color: var(--red);
+    border: 3px solid rgba(229,72,77,0.4);
+    padding: 2px 7px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .badge.high { background: rgba(18,140,126,0.25); color: #6FE3D1; }
+  .badge.medium { background: rgba(255,192,0,0.15); color: var(--yellow); }
+  .badge.low { background: rgba(37,211,102,0.15); color: var(--green); }
+
+  .card-right { display: flex; align-items: center; gap: 22px; flex-shrink: 0; }
+
+  .progress-block { text-align: right; min-width: 130px; }
+  .progress-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+  }
+  .progress-num b { color: var(--text); }
+  .progress-bar {
+    width: 130px;
+    height: 6px;
+    background: var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+  }
+  .progress-bar .seg.done { background: var(--green); }
+  .progress-bar .seg.progress { background: var(--yellow); }
+  .progress-bar .seg.notstarted { background: var(--red); }
+
+  .chevron { font-size: 14px; color: var(--text-dim); transition: transform .2s ease; }
+  .card.open .chevron { transform: rotate(90deg); }
+
+  .task-panel { max-height: 0; overflow: hidden; transition: max-height .25s ease; }
+  .card.open .task-panel { max-height: 6000px; }
+
+  .task-panel-inner { padding: 4px 20px 18px 26px; }
+
+  .caution-banner {
+    background: rgba(229,72,77,0.1);
+    border: 3px solid rgba(229,72,77,0.35);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: #F0B8BA;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+  .caution-banner b { color: var(--red); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 6px 10px;
+    border-bottom: 3px solid var(--line);
+  }
+  td { padding: 9px 10px; font-size: 13px; border-bottom: 3px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .task-name { max-width: 320px; }
+  .task-owner { color: var(--text-dim); white-space: nowrap; }
+  .task-notes { color: var(--text-dim); font-size: 12px; max-width: 260px; }
+
+  .status-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    display: inline-block;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: transform .1s ease, border-color .15s ease;
+  }
+  .status-pill:hover { border-color: currentColor; transform: scale(1.04); }
+  .status-pill:active { transform: scale(0.97); }
+
+  .wa-link {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    color: var(--green);
+    background: rgba(37,211,102,0.12);
+    border: 3px solid rgba(37,211,102,0.35);
+    border-radius: 999px;
+    padding: 5px 12px;
+    text-decoration: none;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background .15s ease, transform .1s ease;
+  }
+  .wa-link:hover { background: rgba(37,211,102,0.22); transform: translateY(-1px); }
+  .wa-link.disabled { color: var(--text-dim); background: transparent; border-color: var(--line); cursor: default; pointer-events: none; }
+
+  .no-results {
+    color: var(--text-dim);
+    font-size: 13px;
+    padding: 24px;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .status-pill.done { background: rgba(37,211,102,0.16); color: var(--green); }
+  .status-pill.progress { background: rgba(255,192,0,0.16); color: var(--yellow); }
+  .status-pill.notstarted { background: rgba(229,72,77,0.16); color: var(--red); }
+
+  footer {
+    margin-top: 30px;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-align: center;
+  }
+
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .card-head { flex-direction: column; align-items: flex-start; }
+    .card-right { width: 100%; justify-content: space-between; }
+  }
+
+  .pdf-btn {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    background: var(--gold-soft);
+    color: var(--gold);
+    border: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s ease;
+  }
+  .pdf-btn:hover { background: rgba(37,211,102,0.28); }
+
+  .csv-btn {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    background: rgba(18,140,126,0.16);
+    color: #6FE3D1;
+    border: 3px solid var(--high);
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s ease;
+  }
+  .csv-btn:hover { background: rgba(18,140,126,0.30); }
+
+  .epub-btn {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    background: rgba(255,192,0,0.14);
+    color: var(--yellow);
+    border: 3px solid var(--yellow);
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s ease;
+  }
+  .epub-btn:hover { background: rgba(255,192,0,0.28); }
+
+  .print-meta { display: none; }
+
+  @media print {
+    body { background: #FFFFFF; color: #0B141A; padding: 0; }
+    .search-wrap, .filters, .pdf-btn, .csv-btn, .epub-btn, .chevron, .wa-link, .notes-form { display: none !important; }
+    .print-meta {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #555;
+      margin-bottom: 12px;
+    }
+    .card { background: #FFFFFF; border: 3px solid #ccc; break-inside: avoid; margin-bottom: 10px; }
+    .card-head:hover { background: none; }
+    .task-panel { max-height: none !important; }
+    .task-panel-inner { padding-top: 8px; }
+    .stat { background: #F5F5F5; }
+    .eyebrow, h1, .subtitle, .stat .lbl, .card-purpose, th, .task-owner, .task-notes { color: #333 !important; }
+    table, .card, .stats { page-break-inside: avoid; }
+  }
+
+  .notes-section {
+    margin-top: 14px;
+    border-top: 3px dashed var(--line);
+    padding-top: 14px;
+  }
+  .notes-header {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+  .note-item { display: flex; gap: 10px; margin-bottom: 12px; }
+  .note-avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--gold-soft); color: var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+    font-family: ui-monospace, monospace;
+  }
+  .note-body { flex: 1; min-width: 0; }
+  .note-meta { font-size: 11.5px; color: var(--text-dim); margin-bottom: 2px; }
+  .note-meta b { color: var(--text); }
+  .note-text { font-size: 13px; color: var(--text); line-height: 1.45; margin: 0; }
+  .no-notes { font-size: 12px; color: var(--text-dim); font-style: italic; margin-bottom: 10px; }
+
+  /* ---- Claude HQ additions (v2.0): confidence, table scroll, build check ---- */
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-scroll table { min-width: 640px; }
+  .conf-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px; letter-spacing: 0.04em; white-space: nowrap;
+    padding: 3px 8px; border-radius: 999px; display: inline-block;
+    border: 2px solid currentColor;
+  }
+  .conf-pill.VC { color: var(--green); }
+  .conf-pill.HC { color: #6FE3D1; }
+  .conf-pill.MC { color: var(--yellow); }
+  .conf-pill.SP, .conf-pill.LC { color: var(--red); }
+  .conf-why { display: block; color: var(--text-dim); font-size: 11px; margin-top: 4px; max-width: 170px; line-height: 1.35; }
+  .conf-legend {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--text-dim); margin: -8px 0 20px; line-height: 1.7;
+  }
+  .conf-legend .conf-pill { margin-right: 4px; }
+  .hq-check {
+    margin-top: 26px; background: var(--panel); border: 3px solid var(--line);
+    border-radius: 12px; padding: 0 18px; font-size: 13px;
+  }
+  .hq-check summary {
+    cursor: pointer; padding: 14px 0; color: var(--text-dim);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .hq-check summary b { color: var(--gold); }
+  .hq-check ul { list-style: none; padding: 0 0 14px; margin: 0; }
+  .hq-check li { padding: 6px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; line-height: 1.45; }
+  .hq-check .mark { flex-shrink: 0; width: 18px; font-weight: 700; }
+  .hq-check .mark.pass { color: var(--green); }
+  .hq-check .mark.open { color: var(--yellow); }
+  .hq-check .detail { color: var(--text-dim); }
+  #ra-bar { --accent: var(--gold); --accent-on: var(--on-gold); --border: var(--line); }
+  @media print {
+    .table-scroll { overflow: visible; }
+    .table-scroll table { min-width: 0; }
+    .conf-legend, .hq-check { display: none !important; }
+    .card-status b, .brief { color: #0B141A !important; }
+  }
+</style>
+
+<script>
+/*
+  PROJECTS field guide (one object per WhatsApp group):
+    name         short display name (emoji flags fine to keep)
+    aliases      alternate names/spellings the search box should also match
+    purpose      one dense sentence: what's being negotiated/done, current state
+    priority     "high" / "medium" / "low"
+    caution      true/false — flag if the chat shows advance-fee / unverifiable-
+                 counterparty patterns worth a second look before committing
+                 time, money, or a signature
+    whatsappLink the group's invite link (verified live before adding), or null
+    notes        reviewer/annotation entries — [{author, date, text}], usually empty
+    status       one plain sentence on where the group stands now (read aloud first)
+    lastActivity date of the last message in the export
+    cautionText  plain words on what the caution pattern is (shown in the banner)
+    tasks        [task, owner, status, notes, confidence] rows; status is exactly
+                 "done" / "progress" / "notstarted"; confidence is
+                 {c: "VC"|"HC"|"MC"|"SP"|"LC", p: percent, why: evidence}
+  Everything between the DATA markers is written by tools/sync_html.py from
+  tools/tracker_data.json. Edit the JSON and re-run the script; do not hand-edit.
+*/
+// DATA:BEGIN
+const TRACKER = {
+  "title": "MWAP Project Tracker",
+  "version": "1.1",
+  "synced": "12/16/26"
+};
+const HQ_CHECK = {
+  "items": [
+    [
+      "pass",
+      "Right tracker",
+      "edmundondo/mwap was empty; built fresh in the same format as edmundondo/serenitydtk (engine, tools and file layout copied from it)."
+    ],
+    [
+      "pass",
+      "Three deliverables agree",
+      "Dashboard, Excel and summary are built from one data file (tools/tracker_data.json); the self-check compares groups, task counts and every task's status across all three."
+    ],
+    [
+      "pass",
+      "Caution flags",
+      "Raised on TGDD (expired or inconsistent seller licences, FGR confirmation outstanding), with a plain-words banner and a reviewer note."
+    ],
+    [
+      "pass",
+      "Invite links checked live",
+      "All four links opened live on 12/16 and show the right group names (🇿🇼ZiZa Logistics 🇿🇲, 📈IT💻📉, Masvingo Economic Front, TGDD)."
+    ],
+    [
+      "pass",
+      "Confidence on every task",
+      "Every task carries a label, a percent and the evidence; nothing rated 95% or higher without a direct chat message behind it."
+    ],
+    [
+      "pass",
+      "Read-aloud",
+      "Listen bar on this page (Alt+L to play or pause, Esc to stop) and an MP3 briefing of the summary."
+    ],
+    [
+      "pass",
+      "Privacy",
+      "No phone numbers, emails or voice notes in the public files; the one attachment (a voice note) was kept out of the repo."
+    ],
+    [
+      "pass",
+      "Self-check script",
+      "tools/selfcheck.py passes: JS syntax, version in every spot, counts across the three files, confidence ranges, privacy scan, Listen bar."
+    ],
+    [
+      "pass",
+      "Credential check",
+      "Remote owner edmundondo; pushed from Ed's Mac with his own git login via GitKraken."
+    ]
+  ],
+  "audit_note": [
+    "Audit note",
+    "Checked: all four exports read end to end; all four invite links opened live; dashboard, Excel and summary built from one data file and compared task by task; Excel recalculated in LibreOffice; page loaded with no console errors; Listen bar present.",
+    "Fixed: v1.0 used a home-made layout; v1.1 rebuilds it on the serenitydtk engine with confidence on every task, a 'now' line and last-activity date per group, the HQ check and the tools/ folder.",
+    "Held back: JARDY's 11/23 voice note (the only attachment) stays out of the public repo, as do phone numbers and emails in the chats.",
+    "Not sure of: whether trucks, the underwriters' response or Fidelity's confirmation moved by phone or email outside the groups.",
+    "Confidence summary: 23 task ratings: 12 Virtually Certain, 9 Highly Confident, 2 Moderately Confident, none lower."
+  ]
+};
+const PROJECTS = [
+  {
+    "name": "🇿🇼ZiZa Logistics 🇿🇲",
+    "aliases": [
+      "ZiZa",
+      "Zambia",
+      "Zimbabwe",
+      "grain haulage",
+      "Mwembeshi",
+      "Willowvale",
+      "Chirundu",
+      "side tipper"
+    ],
+    "purpose": "Haulage contract for 100,000 MT of grain from Lusaka (Mwembeshi) to Harare (Willowvale) via Chirundu, running to August 2027 at $75/MT, paid 70% upfront and 30% on delivery, using Zambia- or Zimbabwe-registered 40-cubic interlink side tippers. Roughly $7.5M of haulage if the full tonnage moves.",
+    "status": "Active. Specs and the $75/MT rate were posted 12/10; no trucks are committed and no contract terms are written down yet.",
+    "lastActivity": "12/10/26",
+    "priority": "high",
+    "caution": false,
+    "cautionText": "",
+    "whatsappLink": "https://chat.whatsapp.com/HhqyAI9d5tAC8bEOtNX99I?mode=gi_t",
+    "notes": [
+      {
+        "author": "Claude · HQ review",
+        "date": "12/16/26",
+        "text": "No flag: 70% upfront favours the trucks, not the load owner, so it isn't a warning sign by itself. Before trucks roll, confirm in writing who owns the grain, who pays the 70%, and from which account."
+      }
+    ],
+    "tasks": [
+      [
+        "Create the group and set its description",
+        "Ed",
+        "done",
+        "Created and described 12/9",
+        {
+          "c": "VC",
+          "p": 99,
+          "why": "System messages in the export, 12/9"
+        }
+      ],
+      [
+        "Post the load specification (tonnage, route, terms, truck type)",
+        "Stagga Invictus (Execution Williams)",
+        "done",
+        "Posted 12/10: 100,000 MT by Aug '27, Mwembeshi to Willowvale via Chirundu, 70/30 terms, ZM/ZW-registered side tippers",
+        {
+          "c": "VC",
+          "p": 98,
+          "why": "Spec message quoted in the chat, 12/10"
+        }
+      ],
+      [
+        "Quote the haulage rate per MT delivered",
+        "Stagga Invictus (Execution Williams)",
+        "done",
+        "Brian Moyo asked for the going rate 12/10; $75/MT quoted the same morning",
+        {
+          "c": "VC",
+          "p": 98,
+          "why": "Question and answer both in the chat, 12/10"
+        }
+      ],
+      [
+        "Confirm the possible back-loads to Ndola",
+        "Stagga Invictus (Execution Williams)",
+        "progress",
+        "Raised 12/10 as a possibility; Stagga says not yet confirmed",
+        {
+          "c": "VC",
+          "p": 95,
+          "why": "Stagga's own words, 12/10"
+        }
+      ],
+      [
+        "Line up 40-cubic interlink side tippers (ZM/ZW registered)",
+        "Ed / Brian Moyo",
+        "progress",
+        "Ed canvassed Masvingo Economic Front 12/2; Brian Moyo enquired 12/10. No fleet committed in either chat",
+        {
+          "c": "HC",
+          "p": 85,
+          "why": "No commitment in either chat; talks could be happening by phone"
+        }
+      ],
+      [
+        "Agree the haulage contract and how the 70% upfront is paid",
+        "Ed / Stagga Invictus",
+        "notstarted",
+        "Nothing in the chat on the contracting party, paperwork or payment route",
+        {
+          "c": "HC",
+          "p": 85,
+          "why": "Absence in the chat; may be under way off the group"
+        }
+      ]
+    ]
+  },
+  {
+    "name": "📈IT💻📉",
+    "aliases": [
+      "IT",
+      "ISP QoS",
+      "zwispqosd",
+      "tech team",
+      "Clarice"
+    ],
+    "purpose": "Small tech team group Ed set up 8/18. He shared the Zimbabwe ISP quality-of-service dashboard (zwispqosd) on 9/17 and asked for updates on 9/30; the only reply since is Clarice's apology for a missed call on 10/21.",
+    "status": "Quiet. Last message 10/21 (about 8 weeks); no team update since Ed asked on 9/30.",
+    "lastActivity": "10/21/26",
+    "priority": "low",
+    "caution": false,
+    "cautionText": "",
+    "whatsappLink": "https://chat.whatsapp.com/EYpzhebuBNUGQG0nBj3vMs?mode=gi_t",
+    "notes": [],
+    "tasks": [
+      [
+        "Share the ZW ISP QoS dashboard with the team",
+        "Ed",
+        "done",
+        "Link to edmundondo.github.io/zwispqosd posted 9/17",
+        {
+          "c": "VC",
+          "p": 99,
+          "why": "Link in the chat, 9/17"
+        }
+      ],
+      [
+        "Collect team updates and feedback",
+        "Team",
+        "notstarted",
+        "Ed asked 'Any updates?' on 9/30; nothing posted since",
+        {
+          "c": "HC",
+          "p": 85,
+          "why": "Nothing in the chat; updates may have come by call"
+        }
+      ],
+      [
+        "Reschedule the missed call with Clarice",
+        "Ed / Clarice",
+        "notstarted",
+        "Clarice missed the 10/21 call (stuck in traffic); no new time set",
+        {
+          "c": "HC",
+          "p": 80,
+          "why": "No new time in the chat; may have been rebooked privately"
+        }
+      ]
+    ]
+  },
+  {
+    "name": "Masvingo Economic Front",
+    "aliases": [
+      "MEF",
+      "Masvingo",
+      "Masvingo Province",
+      "JARDY",
+      "City Council"
+    ],
+    "purpose": "Masvingo community group (created 2018) relaunched on 11/22/26 with a call to action to turn its members' skills and diaspora links into investment, partnerships and practical projects for Masvingo Province. Ed has also used it to look for trucks for the ZiZa grain job.",
+    "status": "Active. Relaunched 11/22; a working framework was promised 11/24; last message 12/2.",
+    "lastActivity": "12/2/26",
+    "priority": "medium",
+    "caution": false,
+    "cautionText": "",
+    "whatsappLink": "https://chat.whatsapp.com/HgREvpSuJ6GB9gZPtpIG6U?mode=gi_t",
+    "notes": [
+      {
+        "author": "Claude · HQ review",
+        "date": "12/16/26",
+        "text": "Lots of goodwill, no owner yet. The fastest way to turn it into a project is to have JARDY post the framework with one named lead and one first project, for example the City Council contact Byron raised."
+      }
+    ],
+    "tasks": [
+      [
+        "Post the call to action for Masvingo's economic development",
+        "JARDY",
+        "done",
+        "Posted 11/22; followed by a voice note 11/23",
+        {
+          "c": "VC",
+          "p": 99,
+          "why": "Message in the chat, 11/22"
+        }
+      ],
+      [
+        "Draft a working framework and widen membership",
+        "JARDY",
+        "progress",
+        "Committed to it 11/24; no draft shared since",
+        {
+          "c": "VC",
+          "p": 95,
+          "why": "JARDY's 11/24 message; no draft after it"
+        }
+      ],
+      [
+        "Engage Masvingo City Council's economic/business development department",
+        "Byron Fundira",
+        "notstarted",
+        "Byron flagged the department as energetic on 11/24; no contact reported",
+        {
+          "c": "HC",
+          "p": 80,
+          "why": "Absence in the chat"
+        }
+      ],
+      [
+        "Find a trustworthy person on the ground to drive projects",
+        "Group",
+        "notstarted",
+        "Raised by YES RASTA 11/25; nobody named",
+        {
+          "c": "HC",
+          "p": 85,
+          "why": "Raised 11/25; no name follows"
+        }
+      ],
+      [
+        "Find side-tipper trucks for the LSK to Harare grain job",
+        "Ed",
+        "progress",
+        "Posted 12/2; JARDY called it a great contract, but no trucks offered. Linked to ZiZa Logistics",
+        {
+          "c": "VC",
+          "p": 95,
+          "why": "Ed's 12/2 post and the replies"
+        }
+      ],
+      [
+        "Review JARDY's 11/23 voice note",
+        "Ed",
+        "notstarted",
+        "Audio note in the export, not transcribed; kept out of the public repo",
+        {
+          "c": "MC",
+          "p": 70,
+          "why": "Ed may already have listened to it in WhatsApp"
+        }
+      ]
+    ]
+  },
+  {
+    "name": "TGDD",
+    "aliases": [
+      "Transcontinental Gems",
+      "TG",
+      "due diligence",
+      "Fidelity Gold Refinery",
+      "FGR",
+      "Aurelius",
+      "Lloyd's",
+      "gold"
+    ],
+    "purpose": "Due diligence on buying, and possibly pre-financing, gold from Transcontinental Gems (TG), a licensed domestic buyer that exports through Fidelity Gold Refinery (FGR), with Lloyd's underwriters on the buyer's side. Ed supplied the full compliance structure and a draft tripartite SPA clause; FGR's sign-off and the seller's current licences are outstanding.",
+    "status": "Waiting on the seller. Current licences requested 12/9 with no reply; Fidelity's confirmation still outstanding.",
+    "lastActivity": "12/9/26",
+    "priority": "high",
+    "caution": true,
+    "cautionText": "The buyer's lawyers found discrepancies and expired licences on the seller's side (12/9), Fidelity Gold Refinery hasn't confirmed the role the deal gives it, and the underwriters' answers were drafted by Ed rather than the seller. Get the current 2026 and 2027 licences and FGR's written confirmation, directly from FGR, before any funds move.",
+    "whatsappLink": "https://chat.whatsapp.com/FdYAFBsoXM50gG7yH1HQX7?mode=gi_t",
+    "notes": [
+      {
+        "author": "Claude · HQ review",
+        "date": "12/16/26",
+        "text": "Flagged on what the due diligence found, not on the length of the thread, which is normal homework. Verify licence numbers with FGR's Gold Trade Enforcement Unit and get FGR's confirmation of the settlement account in writing from FGR itself, not via the seller."
+      }
+    ],
+    "tasks": [
+      [
+        "Circulate the gold due-diligence checklist",
+        "Ed",
+        "done",
+        "Posted 11/5: banking flow, assaying, custody and insurance, legal and permits",
+        {
+          "c": "VC",
+          "p": 99,
+          "why": "Checklist in the chat, 11/5"
+        }
+      ],
+      [
+        "Acknowledge the underwriters' questions and give a timeline",
+        "George (CEO, Aurelius Group)",
+        "done",
+        "Chased 11/12 and 11/13; Peccy said George would respond; George thanked Ed 11/16",
+        {
+          "c": "HC",
+          "p": 85,
+          "why": "George's 'Thank you' is the only acknowledgement; no timeline was given"
+        }
+      ],
+      [
+        "Provide the legal and underwriting response pack",
+        "Ed",
+        "done",
+        "Shared 11/15: assay method, liability, payment flows, FGR's role, risk matrix, tripartite SPA clause and FGR acknowledgement letter",
+        {
+          "c": "VC",
+          "p": 99,
+          "why": "Full text in the chat, 11/15"
+        }
+      ],
+      [
+        "Send the formal response to the Lloyd's underwriters and Markus",
+        "George (CEO, Aurelius Group)",
+        "progress",
+        "No confirmation in the chat that it went out",
+        {
+          "c": "MC",
+          "p": 65,
+          "why": "Could have been sent by email; nothing in the group confirms it"
+        }
+      ],
+      [
+        "Get Fidelity Gold Refinery to confirm its role and settlement account",
+        "Peccy Zenda",
+        "progress",
+        "Peccy was on the line with Fidelity 11/24; Ed asked for news 12/3; no answer",
+        {
+          "c": "VC",
+          "p": 95,
+          "why": "Messages of 11/24 and 12/3"
+        }
+      ],
+      [
+        "Exchange email contacts, including Arjun's",
+        "Ed / Markus Schneider",
+        "progress",
+        "George asked 11/26; Ed sent his 11/27 and pointed to Markus for Arjun's; Markus joined 12/3",
+        {
+          "c": "HC",
+          "p": 85,
+          "why": "Arjun's address never appears in the chat"
+        }
+      ],
+      [
+        "Send current 2026 and 2027 licences",
+        "George (CEO, Aurelius Group)",
+        "notstarted",
+        "Requested 12/9 after the lawyers found discrepancies and expired licences; no reply",
+        {
+          "c": "VC",
+          "p": 95,
+          "why": "Ed's 12/9 request; nothing after it but system notices"
+        }
+      ],
+      [
+        "Verify correspondent bank (Ecobank Dubai) and local cash-release terms",
+        "TG",
+        "notstarted",
+        "Item on the 11/5 checklist; nothing confirmed in the chat",
+        {
+          "c": "HC",
+          "p": 80,
+          "why": "Absence in the chat; may sit in the lawyers' files"
+        }
+      ]
+    ]
+  }
+];
+// DATA:END
+
+const CONF_LABEL = { VC: "Virtually Certain", HC: "Highly Confident", MC: "Moderately Confident", SP: "Speculative", LC: "Low Confidence" };
+const CONF_RANGE = { VC: "95%+", HC: "80–95%", MC: "60–80%", SP: "40–60%", LC: "below 40%" };
+
+function countBy(tasks) {
+  const c = { done: 0, progress: 0, notstarted: 0 };
+  tasks.forEach(t => c[t[2]]++);
+  return c;
+}
+
+function overallCounts() {
+  let total = 0, done = 0, progress = 0, notstarted = 0;
+  PROJECTS.forEach(p => {
+    const c = countBy(p.tasks);
+    total += p.tasks.length; done += c.done; progress += c.progress; notstarted += c.notstarted;
+  });
+  return { total, done, progress, notstarted };
+}
+
+function confPill(cf) {
+  if (!cf) return "";
+  return `<span class="conf-pill ${cf.c}" title="${CONF_LABEL[cf.c]} (${CONF_RANGE[cf.c]}): ${cf.why}">${cf.c} ${cf.p}%</span>`;
+}
+
+function renderHeader() {
+  document.getElementById("version-badge").textContent = "v" + TRACKER.version;
+  document.getElementById("version-tag").textContent = "v" + TRACKER.version;
+  const { total, done, progress, notstarted } = overallCounts();
+  document.getElementById("subtitle").textContent =
+    `${PROJECTS.length} groups tracked as ${PROJECTS.length} live projects · last synced from chat exports ${TRACKER.synced}`;
+  const flagged = PROJECTS.filter(p => p.caution).map(p => p.name.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, "").trim());
+  const stale = PROJECTS.filter(p => /^Stalled/i.test(p.status)).map(p => p.name.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, "").trim());
+  let brief = `${PROJECTS.length} groups, ${total} tasks: ${done} done, ${progress} in progress, ${notstarted} not started.`;
+  if (flagged.length) brief += ` Flagged for review: ${flagged.join(" and ")}.`;
+  if (stale.length) brief += ` Stalled: ${stale.join(" and ")}.`;
+  document.getElementById("brief").textContent = brief;
+  document.getElementById("conf-legend").innerHTML = "Confidence on every task: " +
+    Object.keys(CONF_LABEL).map(k => `<span class="conf-pill ${k}">${k}</span>${CONF_LABEL[k]} ${CONF_RANGE[k]}`).join(" · ");
+  const hq = document.getElementById("hq-check");
+  const passCount = HQ_CHECK.items.filter(i => i[0] === "pass").length;
+  hq.innerHTML = `<summary>Build check · <b>Claude HQ standard</b> · ${passCount}/${HQ_CHECK.items.length} passed · v${TRACKER.version} · ${TRACKER.synced}</summary>
+    <ul>${HQ_CHECK.items.map(i => `<li><span class="mark ${i[0]}">${i[0] === "pass" ? "✓" : "○"}</span><span><b>${i[1]}</b> <span class="detail">${i[2]}</span></span></li>`).join("")}</ul>`;
+}
+
+function renderStats() {
+  const { total, done, progress, notstarted } = overallCounts();
+  const stats = [
+    { num: PROJECTS.length, lbl: "Groups", cls: "" },
+    { num: total, lbl: "Total Tasks", cls: "" },
+    { num: done, lbl: "Done", cls: "done" },
+    { num: progress, lbl: "In Progress", cls: "progress" },
+    { num: notstarted, lbl: "Not Started", cls: "notstarted" },
+  ];
+  document.getElementById("stats").innerHTML = stats.map(s =>
+    `<div class="stat ${s.cls}"><div class="num">${s.num}</div><div class="lbl">${s.lbl}</div></div>`
+  ).join("");
+}
+
+function renderDonut() {
+  const { total, done, progress, notstarted } = overallCounts();
+  const r = 30, circ = 2 * Math.PI * r;
+  const dDone = total ? (done/total)*circ : 0;
+  const dProg = total ? (progress/total)*circ : 0;
+  const dNS = total ? (notstarted/total)*circ : 0;
+  let offset = 0;
+  const seg = (len, color, off) => `<circle r="${r}" cx="40" cy="40" fill="none" stroke="${color}" stroke-width="10"
+      stroke-dasharray="${len} ${circ-len}" stroke-dashoffset="${-off}" transform="rotate(-90 40 40)"/>`;
+  const svg = `
+    <svg width="80" height="80" viewBox="0 0 80 80">
+      <circle r="${r}" cx="40" cy="40" fill="none" stroke="#263640" stroke-width="10"/>
+      ${seg(dDone, "#25D366", offset)}
+      ${offset += dDone, seg(dProg, "#FFC000", offset)}
+      ${offset += dProg, seg(dNS, "#E5484D", offset)}
+      <text x="40" y="45" text-anchor="middle" font-family="ui-monospace, monospace" font-size="16" font-weight="700" fill="#E9EDEF">${total ? Math.round(done/total*100) : 0}%</text>
+    </svg>`;
+  const legend = `
+    <div class="donut-legend">
+      <div><span class="sw" style="background:#25D366"></span>Done — ${done}</div>
+      <div><span class="sw" style="background:#FFC000"></span>In Progress — ${progress}</div>
+      <div><span class="sw" style="background:#E5484D"></span>Not Started — ${notstarted}</div>
+    </div>`;
+  document.getElementById("donut-block").innerHTML = svg + legend;
+}
+
+let currentFilter = "all";
+let searchTerm = "";
+
+function onSearch(v) {
+  searchTerm = v.trim().toLowerCase();
+  renderGrid();
+}
+
+function cycleStatus(projIdx, taskIdx, ev) {
+  ev.stopPropagation();
+  const order = ["notstarted", "progress", "done"];
+  const t = PROJECTS[projIdx].tasks[taskIdx];
+  const next = order[(order.indexOf(t[2]) + 1) % order.length];
+  t[2] = next;
+  renderStats();
+  renderDonut();
+  renderHeader();
+  renderGrid();
+  const card = document.querySelector(`.card[data-idx="${projIdx}"]`);
+  if (card) card.classList.add("open");
+}
+
+function renderFilters() {
+  const opts = [["all","All Groups"],["high","High Priority"],["medium","Medium Priority"],["low","Low Priority"],["caution","⚠ Caution"]];
+  document.getElementById("filters").innerHTML = opts.map(([key,label]) =>
+    `<button class="filter-btn${key===currentFilter?' active':''}" data-key="${key}">${label}</button>`
+  ).join("");
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentFilter = btn.dataset.key;
+      renderFilters();
+      renderGrid();
+    });
+  });
+}
+
+function statusLabel(s) {
+  return s === "done" ? "Done" : s === "progress" ? "In Progress" : "Not Started";
+}
+
+function matchesSearch(p) {
+  if (!searchTerm) return true;
+  const haystack = [p.name, p.purpose, p.status, p.cautionText, ...(p.aliases || []), ...p.tasks.flatMap(t => [t[0], t[1], t[3]])]
+    .join(" ").toLowerCase();
+  return haystack.includes(searchTerm);
+}
+
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  let anyVisible = false;
+
+  grid.innerHTML = PROJECTS.map((p, idx) => {
+    const c = countBy(p.tasks);
+    const total = p.tasks.length;
+    const pct = k => total ? (c[k]/total*100) : 0;
+    const passesFilter = currentFilter === "all" || p.priority === currentFilter || (currentFilter === "caution" && p.caution);
+    const passesSearch = matchesSearch(p);
+    const visible = passesFilter && passesSearch;
+    if (visible) anyVisible = true;
+    const stripeClass = p.caution ? "caution" : p.priority;
+
+    const rows = p.tasks.map((t, tIdx) => `
+      <tr>
+        <td class="task-name">${t[0]}</td>
+        <td class="task-owner">${t[1]}</td>
+        <td><span class="status-pill ${t[2]}" onclick="cycleStatus(${idx},${tIdx},event)" title="Click to change status">${statusLabel(t[2])}</span></td>
+        <td>${confPill(t[4])}<span class="conf-why">${t[4] ? t[4].why : ""}</span></td>
+        <td class="task-notes">${t[3]}</td>
+      </tr>`).join("");
+
+    const cautionBanner = p.caution ? `<div class="caution-banner"><p><b>⚠ Caution:</b> ${p.cautionText || "this group shows patterns worth verifying independently before committing time, money, or a signature."}</p></div>` : "";
+
+    return `
+    <div class="card${visible?'':' hidden'}" data-idx="${idx}">
+      <div class="core-stripe ${stripeClass}"></div>
+      <div class="card-head" onclick="toggleCard(${idx})">
+        <div class="card-title-block">
+          <h2 class="card-title">
+            ${p.name}
+            <span class="badge ${p.priority}">${p.priority}</span>
+            ${p.caution ? '<span class="caution-flag">⚠ review</span>' : ''}
+          </h2>
+          <p class="card-status"><b>Now:</b> ${p.status}</p>
+          <p class="card-purpose">${p.purpose}</p>
+        </div>
+        <div class="card-right">
+          <div class="progress-block">
+            <div class="progress-num"><b>${c.done}</b>/${total} done</div>
+            <div class="progress-bar">
+              <div class="seg done" style="width:${pct('done')}%"></div>
+              <div class="seg progress" style="width:${pct('progress')}%"></div>
+              <div class="seg notstarted" style="width:${pct('notstarted')}%"></div>
+            </div>
+          </div>
+          ${p.whatsappLink
+            ? `<a class="wa-link" href="${p.whatsappLink}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🔗 Open in WhatsApp</a>`
+            : `<span class="wa-link disabled" title="No invite link added yet">🔗 No link yet</span>`}
+          <div class="chevron">▶</div>
+        </div>
+      </div>
+      <div class="task-panel">
+        <div class="task-panel-inner">
+          ${cautionBanner}
+          <div class="table-scroll no-read">
+          <table>
+            <thead><tr><th>Task</th><th>Owner</th><th>Status</th><th>Confidence</th><th>Notes</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+          </div>
+          <div class="notes-section">
+            <div class="notes-header">💬 Reviewer Notes</div>
+            <div class="notes-list" id="notes-list-${idx}">${renderNotesHTML(p.notes)}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join("") + (anyVisible ? "" : `<div class="no-results">No groups match "${searchTerm}" with the current filter.</div>`);
+}
+
+function toggleCard(idx) {
+  const card = document.querySelector(`.card[data-idx="${idx}"]`);
+  card.classList.toggle("open");
+}
+
+function renderNotesHTML(notes) {
+  if (!notes || notes.length === 0) {
+    return `<div class="no-notes">No reviewer notes yet.</div>`;
+  }
+  return notes.map(n => `
+    <div class="note-item">
+      <div class="note-avatar">${n.author.trim().charAt(0).toUpperCase()}</div>
+      <div class="note-body">
+        <div class="note-meta"><b>${n.author}</b> · ${n.date}</div>
+        <p class="note-text">${n.text}</p>
+      </div>
+    </div>`).join("");
+}
+
+function exportPDF() {
+  document.querySelectorAll(".card").forEach(c => c.classList.add("open"));
+  const stamp = document.getElementById("print-meta");
+  if (stamp) {
+    const now = new Date();
+    stamp.textContent = "Report generated " + now.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) + " · v" + TRACKER.version;
+  }
+  setTimeout(() => window.print(), 60);
+}
+
+function csvCell(v) {
+  const s = String(v == null ? "" : v);
+  if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+function exportCSV() {
+  const rows = [["Group", "Priority", "Caution", "Task", "Owner", "Status", "Confidence", "Confidence %", "Evidence", "Task Notes"]];
+  PROJECTS.forEach(p => {
+    p.tasks.forEach(t => {
+      const cf = t[4] || {};
+      rows.push([p.name, p.priority, p.caution ? "Yes" : "No", t[0], t[1], statusLabel(t[2]), CONF_LABEL[cf.c] || "", cf.p || "", cf.why || "", t[3]]);
+    });
+  });
+  rows.push([]);
+  rows.push(["Group", "Now", "Last activity", "Caution note"]);
+  PROJECTS.forEach(p => rows.push([p.name, p.status, p.lastActivity, p.cautionText || ""]));
+  rows.push([]);
+  rows.push(["Group", "Reviewer", "Date", "Reviewer Note"]);
+  PROJECTS.forEach(p => {
+    (p.notes || []).forEach(n => {
+      rows.push([p.name, n.author, n.date, n.text]);
+    });
+  });
+  const csv = rows.map(r => r.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "MWAP_Project_Tracker_" + new Date().toISOString().slice(0,10) + ".csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function escXml(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+const STATUS_COLOR = { done: "#0F9D58", progress: "#B8860B", notstarted: "#C0392B" };
+
+function chapterXhtml(p) {
+  let cautionHtml = "";
+  if (p.caution) {
+    cautionHtml = `<div class="caution">&#9888; <strong>Caution:</strong> ${escXml(p.cautionText || "this group shows patterns worth verifying independently before committing time, money, or a signature.")}</div>`;
+  }
+  const rows = p.tasks.map(t => {
+    const [task, owner, status, note, cf] = t;
+    const color = STATUS_COLOR[status] || "#333";
+    const conf = cf ? `${escXml(CONF_LABEL[cf.c])}, ${cf.p}%: ${escXml(cf.why)}` : "";
+    return `<tr><td>${escXml(task)}</td><td>${escXml(owner)}</td><td><span style="color:${color};font-weight:bold;">${escXml(statusLabel(status))}</span></td><td class="notes">${conf}</td><td class="notes">${escXml(note)}</td></tr>`;
+  }).join("\n");
+  let notesHtml;
+  if (p.notes && p.notes.length) {
+    const items = p.notes.map(n => `<li><strong>${escXml(n.author)}</strong> (${escXml(n.date)}): ${escXml(n.text)}</li>`).join("\n");
+    notesHtml = `<h3>Reviewer Notes</h3><ul class="reviewer-notes">${items}</ul>`;
+  } else {
+    notesHtml = `<h3>Reviewer Notes</h3><p class="no-notes"><em>No reviewer notes yet.</em></p>`;
+  }
+  return `<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><title>${escXml(p.name)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
+<body>
+<h1>${escXml(p.name)}</h1>
+<p><strong>Now:</strong> ${escXml(p.status)} (last activity ${escXml(p.lastActivity)})</p>
+<p class="purpose">${escXml(p.purpose)}</p>
+<p class="badge">Priority: <strong>${escXml(p.priority)}</strong></p>
+${cautionHtml}
+<table>
+<thead><tr><th>Task</th><th>Owner</th><th>Status</th><th>Confidence</th><th>Notes</th></tr></thead>
+<tbody>
+${rows}
+</tbody>
+</table>
+${notesHtml}
+</body>
+</html>`;
+}
+
+async function exportEPUB() {
+  const zip = new JSZip();
+  zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
+
+  zip.folder("META-INF").file("container.xml", `<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>`);
+
+  const oebps = zip.folder("OEBPS");
+  oebps.file("style.css", `
+body { font-family: Georgia, serif; margin: 1.2em; color: #1a1a1a; }
+h1 { font-size: 1.5em; border-bottom: 2px solid #128C7E; padding-bottom: 6px; }
+.purpose { color: #555; font-style: italic; margin-top: 4px; }
+.badge { font-size: 0.9em; color: #128C7E; }
+table { width: 100%; border-collapse: collapse; margin-top: 1em; font-size: 0.85em; }
+th, td { border: 3px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: #f0f0f0; }
+.notes { color: #555; font-size: 0.9em; }
+.caution { background: #fdecea; border: 3px solid #e5484d; padding: 10px; margin: 10px 0; border-radius: 6px; }
+.reviewer-notes { padding-left: 1.2em; }
+.reviewer-notes li { margin-bottom: 8px; }
+.no-notes { color: #888; }
+`);
+
+  const now = new Date().toISOString();
+  oebps.file("titlepage.xhtml", `<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><title>MWAP Project Tracker</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
+<body>
+<h1>MWAP Project Tracker</h1>
+<p class="purpose">WhatsApp Group &#8594; Project Tracker &#8212; snapshot report</p>
+<p>${PROJECTS.length} groups tracked as ${PROJECTS.length} live projects. Generated ${escXml(now)}.</p>
+<p>Tracker version: ${escXml(TRACKER.version)} · synced ${escXml(TRACKER.synced)}</p>
+</body>
+</html>`);
+
+  const chapters = [["titlepage.xhtml", "MWAP Project Tracker"]];
+  PROJECTS.forEach((p, i) => {
+    const fname = `chapter${i+1}.xhtml`;
+    oebps.file(fname, chapterXhtml(p));
+    chapters.push([fname, p.name]);
+  });
+
+  let manifest = `<item id="style" href="style.css" media-type="text/css"/>\n<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n`;
+  let spine = "";
+  let navItems = "";
+  chapters.forEach((c, i) => {
+    const id = "item" + i;
+    manifest += `<item id="${id}" href="${c[0]}" media-type="application/xhtml+xml"/>\n`;
+    spine += `<itemref idref="${id}"/>\n`;
+    navItems += `<li><a href="${c[0]}">${escXml(c[1])}</a></li>\n`;
+  });
+
+  const bookUuid = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => {
+    const r = Math.random() * 16 | 0, v = ch === "x" ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+
+  oebps.file("content.opf", `<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="3.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">urn:uuid:${bookUuid}</dc:identifier>
+    <dc:title>MWAP Project Tracker</dc:title>
+    <dc:language>en</dc:language>
+    <dc:creator>MWAP Project Tracker</dc:creator>
+    <meta property="dcterms:modified">${now}</meta>
+  </metadata>
+  <manifest>
+${manifest}  </manifest>
+  <spine>
+${spine}  </spine>
+</package>`);
+
+  oebps.file("nav.xhtml", `<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<head><title>Table of Contents</title></head>
+<body>
+<nav epub:type="toc" id="toc">
+<h1>Table of Contents</h1>
+<ol>
+${navItems}</ol>
+</nav>
+</body>
+</html>`);
+
+  const blob = await zip.generateAsync({ type: "blob", mimeType: "application/epub+zip" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "MWAP_Project_Tracker_" + new Date().toISOString().slice(0,10) + ".epub";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+renderStats();
+renderDonut();
+renderHeader();
+renderFilters();
+renderGrid();
+</script>
+<!-- ===== Read-aloud bar v1.0 ===== -->
+<style>
+  #ra-bar{position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;gap:6px;align-items:center;
+    padding:6px 8px;border-radius:999px;font:500 14px/1 system-ui,-apple-system,sans-serif;
+    background:var(--panel,var(--surface,#1b1d22));color:var(--text,var(--ink,#f2f2f2));
+    border:1px solid var(--border,rgba(127,127,127,.35));box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  #ra-bar button,#ra-bar select{font:inherit;color:inherit;background:transparent;border:1px solid transparent;
+    border-radius:999px;padding:6px 10px;cursor:pointer}
+  #ra-bar button:hover,#ra-bar button:focus-visible,#ra-bar select:focus-visible{border-color:var(--accent,#7bdc4b);outline:none}
+  #ra-play{background:var(--accent,#7bdc4b)!important;color:var(--accent-on,#0b0c0e)!important;font-weight:700}
+  #ra-bar .ra-more{display:none;gap:4px}
+  #ra-bar.open .ra-more{display:flex}
+  #ra-bar select{max-width:150px;background:var(--panel,var(--surface,#1b1d22))}
+  .ra-now{outline:2px solid var(--accent,#7bdc4b);outline-offset:3px;border-radius:4px;
+    background:color-mix(in srgb,var(--accent,#7bdc4b) 12%,transparent)}
+  @media print{#ra-bar{display:none}}
+</style>
+<div id="ra-bar" role="region" aria-label="Read aloud">
+  <button id="ra-play" aria-label="Listen (Alt+L)">🔊 Listen</button>
+  <button id="ra-stop" aria-label="Stop" hidden>■</button>
+  <span class="ra-more">
+    <select id="ra-rate" aria-label="Speed">
+      <option value=".8">0.8×</option><option value="1" selected>1×</option>
+      <option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option>
+    </select>
+    <select id="ra-voice" aria-label="Voice"></select>
+  </span>
+  <button id="ra-gear" aria-label="Speed and voice">⚙</button>
+</div>
+<script>
+(() => {
+  const S = window.speechSynthesis, bar = document.getElementById('ra-bar');
+  if (!S || !window.SpeechSynthesisUtterance) { bar.remove(); return; }
+  const $ = id => document.getElementById(id), play = $('ra-play'), stop = $('ra-stop');
+  const KEY = 'readaloud_v1';
+  let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} };
+  if (prefs.rate) $('ra-rate').value = prefs.rate;
+  function loadVoices() {
+    const vs = S.getVoices().filter(v => /^en/i.test(v.lang));
+    const sel = $('ra-voice'); sel.innerHTML = '';
+    vs.sort((a, b) => (b.localService - a.localService) || a.name.localeCompare(b.name))
+      .forEach(v => sel.add(new Option(`${v.name} (${v.lang})`, v.name, false, v.name === prefs.voice)));
+  }
+  loadVoices(); S.onvoiceschanged = loadVoices;
+  let queue = [], idx = 0, state = 'idle';
+  const BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,td,th,figcaption,dt,dd,summary';
+  function collect() {
+    const selText = String(window.getSelection() || '').trim();
+    if (selText) return selText.split(/\n\s*\n/).map(t => ({ text: t, el: null }));
+    const root = document.querySelector('main,article,[role=main]') || document.body;
+    return [...root.querySelectorAll(BLOCKS)]
+      .filter(el => !el.closest('#ra-bar,script,style,nav,footer,[aria-hidden=true],.no-read') &&
+                    !el.querySelector(BLOCKS) && el.offsetParent !== null)
+      .map(el => ({ text: el.innerText.replace(/https?:\/\/\S+/g, 'link').trim(), el }))
+      .filter(b => b.text);
+  }
+  function mark(el) {
+    document.querySelectorAll('.ra-now').forEach(n => n.classList.remove('ra-now'));
+    if (el) { el.classList.add('ra-now'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }
+  function speakNext() {
+    if (idx >= queue.length) return reset();
+    const { text, el } = queue[idx], u = new SpeechSynthesisUtterance(text);
+    const v = S.getVoices().find(v => v.name === $('ra-voice').value); if (v) u.voice = v;
+    u.rate = +$('ra-rate').value; mark(el);
+    u.onend = () => { if (state === 'playing') { idx++; speakNext(); } };
+    u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { idx++; speakNext(); } };
+    S.speak(u);
+  }
+  function ui() {
+    play.textContent = state === 'playing' ? '⏸ Pause' : state === 'paused' ? '▶ Resume' : '🔊 Listen';
+    stop.hidden = state === 'idle';
+  }
+  function reset() { S.cancel(); state = 'idle'; idx = 0; mark(null); ui(); }
+  function toggle() {
+    if (state === 'playing') { S.pause(); state = 'paused'; }
+    else if (state === 'paused') { S.resume(); state = 'playing'; }
+    else { S.cancel(); queue = collect(); idx = 0; state = 'playing'; speakNext(); }
+    ui();
+  }
+  play.onclick = toggle; stop.onclick = reset;
+  $('ra-gear').onclick = () => bar.classList.toggle('open');
+  $('ra-rate').onchange = e => { prefs.rate = e.target.value; save(); };
+  $('ra-voice').onchange = e => { prefs.voice = e.target.value; save(); };
+  addEventListener('keydown', e => {
+    if (e.altKey && e.code === 'KeyL') { e.preventDefault(); toggle(); }
+    else if (e.key === 'Escape' && state !== 'idle') reset();
+  });
+  addEventListener('beforeunload', () => S.cancel());
+})();
+</script>
+<!-- ===== /Read-aloud bar ===== -->
+</body>
+</html>
