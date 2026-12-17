@@ -20,3 +20,7 @@ Dashboard for four of Ed's WhatsApp groups, tracked as projects with the WAGP pa
 ## Privacy
 
 This repo is public. Phone numbers, bank details, private emails, voice notes and ID documents stay in WhatsApp and are never committed; the self-check scans for them.
+
+---
+
+<p align="center"><img src="assets/matokipedo-logo.png" alt="Matokipedo" width="40" height="40"><br>Live infrastructure monitoring by <b>Matokipedo</b></p>
