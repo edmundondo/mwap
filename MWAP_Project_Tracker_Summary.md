@@ -54,3 +54,7 @@ One group carries a caution flag. It isn't a verdict; it's a reason to ask befor
 - **Not sure of:** whether trucks, the underwriters' response or Fidelity's confirmation moved by phone or email outside the groups.
 
 **Confidence summary:** 23 task ratings: 12 Virtually Certain, 9 Highly Confident, 2 Moderately Confident, none Speculative or lower.
+
+---
+
+<p align="center"><img src="assets/matokipedo-logo.png" alt="Matokipedo" width="40" height="40"><br>Live infrastructure monitoring by <b>Matokipedo</b></p>
